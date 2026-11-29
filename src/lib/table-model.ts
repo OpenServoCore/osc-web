@@ -57,7 +57,8 @@ interface GroupSpec {
   help?: true;
   collapsed?: true;
   link?: Link;
-  blocks: readonly number[];
+  /** The first field of each firmware block (regions/*.rs) the group holds. */
+  blocks: readonly string[];
 }
 
 interface TabSpec {
@@ -65,85 +66,59 @@ interface TabSpec {
   groups: readonly GroupSpec[];
 }
 
-// Start addresses of the firmware blocks (regions/*.rs). A block runs to
-// the next block's start, so a region's reserved tail follows the block in
-// front of it and every address has a home.
-const CONFIG_COMMON = 0x000;
-const POS_PHYS = 0x020;
-const POS_SOFT = 0x028;
-const LOOP_CURRENT = 0x030;
-const LOOP_VELOCITY = 0x038;
-const LOOP_POSITION = 0x040;
-const LIMITS = 0x04c;
-const THERMAL = 0x064;
-const FUSION = 0x06a;
-const FAULT_CFG = 0x074;
-const MOTOR = 0x080;
-const CALIB_THERMAL = 0x094;
-const MOTOR_EXT = 0x0a0;
-const CALIB_POT = 0x0a4;
-const KINEMATICS = 0x0a8;
-const SENSE = 0x0ae;
-const SENSE_EXT = 0x0be;
-const PWM = 0x0d0;
-const LIFECYCLE = 0x180;
-const SYSTEM = 0x194;
-const BURST_REQUEST = 0x196;
-const POS_LUT = 0x19c;
-const TEL_ARM = 0x1e2;
-const TEL_COMMON = 0x200;
-const TEL_MODE = 0x220;
-const TICK = 0x224;
-const ESTIMATES = 0x258;
-const REFS = 0x26c;
-const TEL_LIMITS = 0x27c;
-const PROFILE = 0x280;
-const BURST_WINDOW = 0x2c0;
-const HEALTH = 0x3c0;
-
-const IDENTITY: GroupSpec = { label: "Identity and bus", collapsed: true, blocks: [CONFIG_COMMON] };
+const IDENTITY: GroupSpec = {
+  label: "Identity and bus",
+  collapsed: true,
+  blocks: ["model_number"],
+};
 
 const TABS: readonly TabSpec[] = [
   {
     name: "Settings",
     groups: [
       IDENTITY,
-      { label: "Motion limits", blocks: [POS_PHYS, POS_SOFT] },
+      { label: "Motion limits", blocks: ["pos_min_phys_counts", "pos_min_soft_counts"] },
       // The observer gains close the same loops the PI gains do.
       {
         label: "Control loops",
         help: true,
         collapsed: true,
-        blocks: [LOOP_CURRENT, LOOP_VELOCITY, LOOP_POSITION, FUSION],
+        blocks: ["i_kp_q88", "v_kp_q88", "p_kp_q88", "l1_q016"],
       },
       // Fault thresholds are the other half of the stall and trip policy.
-      { label: "Safety", help: true, blocks: [LIMITS, FAULT_CFG] },
-      { label: "Thermal", help: true, collapsed: true, blocks: [THERMAL] },
+      { label: "Safety", help: true, blocks: ["current_limit_counts", "pos_error_time_ticks"] },
+      { label: "Thermal", help: true, collapsed: true, blocks: ["cutoff_cc"] },
     ],
   },
   {
     name: "Calibration",
-    groups: [{ label: "Calibration", link: "servo", blocks: [CALIB_POT, KINEMATICS] }],
+    groups: [{ label: "Calibration", link: "servo", blocks: ["raw_min", "angle_min_cdeg"] }],
   },
   {
     name: "Board",
     groups: [
-      { label: "Board constants", blocks: [CALIB_THERMAL, SENSE, SENSE_EXT, PWM] },
-      { label: "Motor model", help: true, collapsed: true, blocks: [MOTOR, MOTOR_EXT] },
+      {
+        label: "Board constants",
+        blocks: ["th_rise_q016", "shunt_r_mohm", "vbus_div_top_ohm", "pwm_period_ticks"],
+      },
+      { label: "Motor model", help: true, collapsed: true, blocks: ["r_q12", "ke_uvs_per_rad"] },
     ],
   },
   {
     name: "Live values",
     groups: [
       // Mode detail is the fault code's neighbour, not an estimate.
-      { label: "Status", blocks: [TEL_COMMON, TEL_MODE, TEL_LIMITS] },
-      { label: "Health", blocks: [HEALTH] },
-      { label: "Estimates", blocks: [ESTIMATES] },
+      { label: "Status", blocks: ["fault_flags", "mode_active", "limit_flags"] },
+      { label: "Health", blocks: ["tick_load_mean_q15"] },
+      { label: "Estimates", blocks: ["theta_hat_q16"] },
       // Identification aggregates are windowed raw counts, not estimator output.
-      { label: "Raw samples", blocks: [TICK, REFS] },
-      { label: "Commands", blocks: [LIFECYCLE, SYSTEM, BURST_REQUEST, TEL_ARM] },
-      { label: "Position table window", collapsed: true, blocks: [POS_LUT] },
-      { label: "Profile/capture", help: true, collapsed: true, blocks: [PROFILE, BURST_WINDOW] },
+      { label: "Raw samples", blocks: ["pos", "current_bias_counts"] },
+      {
+        label: "Commands",
+        blocks: ["torque_enable", "stat_flash_ticks", "duty_q15", "chunk0_addr"],
+      },
+      { label: "Position table window", collapsed: true, blocks: ["pos_lut_page"] },
+      { label: "Profile/capture", help: true, collapsed: true, blocks: ["words", "page_echo"] },
     ],
   },
 ];
@@ -227,12 +202,23 @@ interface Slot {
   spec: GroupSpec;
 }
 
-const SLOTS: readonly Slot[] = TABS.flatMap((tab) =>
-  tab.groups.flatMap((spec) => spec.blocks.map((start) => ({ start, spec }))),
-).sort((a, b) => a.start - b.start);
+// A block runs to the next block's start, so a region's reserved tail follows
+// the block in front of it and every address has a home.
+function slots(fields: readonly Field[]): Slot[] {
+  const addrs = new Map(fields.map((field) => [field.name, field.addr]));
+  return TABS.flatMap((tab) =>
+    tab.groups.flatMap((spec) =>
+      spec.blocks.map((name) => {
+        const start = addrs.get(name);
+        if (start === undefined) throw new Error(`descriptor has no ${name}`);
+        return { start, spec };
+      }),
+    ),
+  ).sort((a, b) => a.start - b.start);
+}
 
-function locate(addr: number): GroupSpec {
-  return SLOTS.reduce((hit, slot) => (slot.start <= addr ? slot.spec : hit), IDENTITY);
+function locate(at: readonly Slot[], addr: number): GroupSpec {
+  return at.reduce((hit, slot) => (slot.start <= addr ? slot.spec : hit), IDENTITY);
 }
 
 function toRow(field: Field, spec: GroupSpec): Row {
@@ -251,7 +237,8 @@ function toRow(field: Field, spec: GroupSpec): Row {
 
 export function buildTable(descriptor: Pick<Descriptor, "fields">): TableModel {
   const fields = [...descriptor.fields()].sort((a, b) => a.addr - b.addr);
-  const owner = new Map(fields.map((field) => [field, locate(field.addr)]));
+  const at = slots(fields);
+  const owner = new Map(fields.map((field) => [field, locate(at, field.addr)]));
   const tabs = TABS.map((tab) => ({
     name: tab.name,
     groups: tab.groups.map((spec) => ({

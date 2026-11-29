@@ -79,6 +79,11 @@ describe("buildTable", () => {
     }
   });
 
+  test("a block whose first field the descriptor lacks fails by name", () => {
+    const lacking = fields.filter((f) => f.name !== "theta_hat_q16");
+    expect(() => buildTable({ fields: () => lacking })).toThrow("descriptor has no theta_hat_q16");
+  });
+
   test("help only on the five groups the spec allows", () => {
     const withHelp = model.tabs.flatMap((t) => t.groups.filter((g) => g.help).map((g) => g.label));
     expect(withHelp).toEqual([

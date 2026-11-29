@@ -1,6 +1,6 @@
 import type { Field } from "@openservocore/client";
 import { expect, test } from "vitest";
-import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.1.json";
+import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
 import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   clampGoal,
@@ -54,12 +54,12 @@ const limits: Limits = {
 const ctx: GoalContext = { cal, sense, limits, raw: false };
 
 test("the control and limit registers plan one read each", () => {
-  expect(planSpans(fields, CONTROL_REGISTERS)).toEqual([{ addr: 384, count: 18 }]);
-  expect(planSpans(fields, LIMIT_REGISTERS)).toEqual([{ addr: 32, count: 46 }]);
+  expect(planSpans(fields, CONTROL_REGISTERS)).toEqual([{ addr: 208, count: 16 }]);
+  expect(planSpans(fields, LIMIT_REGISTERS)).toEqual([{ addr: 352, count: 80 }]);
 });
 
 test("decodeControl reads the switch, the mode and every goal", () => {
-  const span = { addr: 384, count: 18 };
+  const span = { addr: 208, count: 16 };
   const bytes = new Uint8Array(span.count);
   const view = new DataView(bytes.buffer);
   const at = (name: string) => {

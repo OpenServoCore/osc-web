@@ -7,6 +7,26 @@ import type {
   InstallVerdict,
   Version,
 } from "@openservocore/client";
+import { formatVersion } from "./format";
+
+// The client refuses every protocol block call to a servo of another table
+// layout (protocol sec 5.4) with this text, before anything is sent to it.
+const LAYOUT_REFUSAL = /this host speaks the \d+\.\d+ table/;
+
+/** The client refused a servo of another table layout: only the firmware update reaches it. */
+export function isLayoutRefusal(error: unknown): boolean {
+  return LAYOUT_REFUSAL.test(error instanceof Error ? error.message : String(error));
+}
+
+/** What a servo of another table layout shows in place of its table. */
+export function updateOffer(version: Version): string {
+  return `This servo runs firmware ${formatVersion(version)}, whose control table this app does not read: update the servo's firmware (Update firmware, in the sidebar).`;
+}
+
+/** The dashboard card's short form of the offer. */
+export function cardOffer(version: Version): string {
+  return `Firmware ${formatVersion(version)}: update the servo's firmware`;
+}
 
 /** Slower is safer on long or unknown wiring; the user may pick a higher rate. */
 export const UPDATE_RATE_DEFAULT: BaudRate = "b500000";

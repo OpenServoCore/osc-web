@@ -1,6 +1,6 @@
 import type { Field } from "@openservocore/client";
 import { expect, test } from "vitest";
-import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.1.json";
+import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
 import { decodeSpan, planSpans } from "./bus/spans";
 import {
   BIAS_REGISTERS,
@@ -13,13 +13,13 @@ import {
 
 const fields = descriptor.fields as Field[];
 
-test("the sample registers plan one read, goal_duty through t_winding_cc", () => {
-  expect(planSpans(fields, SAMPLE_REGISTERS)).toEqual([{ addr: 390, count: 224 }]);
+test("the sample registers plan one read, mode_active through pos_lut_state", () => {
+  expect(planSpans(fields, SAMPLE_REGISTERS)).toEqual([{ addr: 48, count: 247 }]);
 });
 
 test("the conversion registers plan one read each side of the table", () => {
-  expect(planSpans(fields, CONFIG_REGISTERS)).toEqual([{ addr: 164, count: 46 }]);
-  expect(planSpans(fields, BIAS_REGISTERS)).toEqual([{ addr: 620, count: 4 }]);
+  expect(planSpans(fields, CONFIG_REGISTERS)).toEqual([{ addr: 484, count: 66 }]);
+  expect(planSpans(fields, BIAS_REGISTERS)).toEqual([{ addr: 124, count: 4 }]);
 });
 
 test("registersOf lists what a binder reads, in order", () => {
@@ -27,7 +27,7 @@ test("registersOf lists what a binder reads, in order", () => {
 });
 
 test("decodeSample scales omega_hat_q16 out of Q16 and keeps the rest in counts", () => {
-  const span = { addr: 390, count: 224 };
+  const span = { addr: 48, count: 247 };
   const bytes = new Uint8Array(span.count);
   const view = new DataView(bytes.buffer);
   const at = (name: string) => {

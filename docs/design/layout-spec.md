@@ -8,7 +8,7 @@
 - Unsupported browser: if `navigator.usb` is missing, render a single centred full-page card and nothing else (no sidebar, no page body): title "This browser cannot talk to USB", two sentences ("osc-web uses WebUSB, which only Chromium browsers provide." "Use the latest Chrome or Edge on a computer."), and a link. A query flag `?nousb` forces this state so it can be reviewed.
 - Editing = ONE anchored popover under the clicked value, used by the calibration card and the control table alike: label, "Current: x" grey, control with unit suffix (number input / select / switch), live preview line ("= 1.50 (raw 384)"), validation line reserved at fixed height (red when set), [Cancel] [Save] with Save primary. Enter saves, Escape cancels, click outside cancels, one open at a time, focus moves into the control and returns to the value button on close; value button has aria-expanded. The row under it never changes size or content until Save. Elevation el-2, max-width 22rem. No inline-in-place editors. No dialogs for simple values.
 - NO stage/commit batching. Every Save writes immediately; the row flashes green on success.
-- Control table = FOUR tabs (Settings, Calibration, Board, Live values) with collapsible groups; quick search pop-under that navigates; id and bus speed read-only there with links; calibration read-only there with a link to the Servo page; byte blobs = summary + Download button.
+- Control table = one tab per region of the table, in its order (Who it is, Now, Command, How it talks, Settings, Calibration, Read profiles, Burst), with collapsible groups; quick search pop-under that navigates; id and bus speed read-only there with links; calibration read-only there with a link to the Servo page; byte blobs = summary + Download button.
 - Calibration values editable on the Servo page with validation; calibrated status derived; Live units toggle disabled until valid; raw mode applies to position family only (position, goal, velocity), electrical and temperature always real units.
 - Live telemetry chart = three fixed panels, max two axes each: Motion (position solid + goal dashed in deg on the left, velocity deg/s on the right), Electrical (current mA left, bus voltage + motor voltage V right), Temperature alone (off by default; when off the panel disappears and the others take the height). Series toggles double as readouts. Keep Stream tab.
 - One sidebar sheet on every page, collapsible to an icon rail (state persisted in localStorage). The Dashboard is the home route and renders servos as cards.
@@ -61,18 +61,23 @@ States: after Reboot/Factory, About and Health show skeletons and the header sho
 
 ## 3. Control table page
 
-Header: "Control table", grey "ID 2" link, and the quick search input on the right. Four sub-tabs: Settings | Calibration | Board | Live values (no wrap; selected tab persists per session in localStorage).
+Header: "Control table", grey "ID 2" link, and the quick search input on the right. Eight sub-tabs in table order: Who it is | Now | Command | How it talks | Settings | Calibration | Read profiles | Burst (no wrap; opens on Settings). Now, Command and Burst read on a slow subscription; the others read once, with Refresh.
 
 Quick search [surface]: typing opens a pop-under listing up to 8 matches: label (bold) + register name (grey mono) + group chip. Arrow keys move, Enter or click selects: switch tab, expand the group, scroll the row into view, flash it (accent-soft). Escape clears. The table body never filters.
 
-Groups: collapsible header = chevron + group name + grey count. Click toggles; expanded state persists per session. Control loops, Safety, Thermal, Motor model and Profile carry a help "?" at the far right with one sentence about the group; the other groups carry none.
+Groups: collapsible header = chevron + group name + grey count. Click toggles; expanded state persists per session. Protection, Tuning and Motor carry a help "?" at the far right with one sentence about the group; the other groups carry none.
 
 Tab contents (map from the descriptor fields already in the file):
 
-- Settings: Identity and bus (id and baud read-only with links "Change on the Servo page ->" / "Change in the connection popover ->"; response_deadline_us editable), Motion limits, Control loops, Safety, Thermal. Motion limits and Safety expanded by default, others collapsed.
-- Calibration: one group, all six rows read-only, status strip at top: calibration chip + "Worked out from the values; the servo keeps no date." + "Edit on the Servo page ->". lut_corr shows "55-point table" + "Download .csv" (secondary, small, mock no-op).
-- Board: Board constants (shunt, gain, dividers, tick rate, windows, thermistor) read-only, vdd_mv editable; Motor model group (r0, t0, k_r2t, mu, ke, r, recip_ke, b_i, friction) editable, collapsed by default.
-- Live values: Status (faults, status flags, clock trim, counters with Clear), Estimates, Raw samples, Commands (editable: torque_enable, mode, goals, the TEL chunks, tel_count, duty, arm/page/chans), Profile/capture (collapsed by default). Read-only groups show grey "updated 0.4 s ago" in the tab header (mock: tick it).
+Each group is a run of the table, found by its first field, in the table's own outline:
+
+- Who it is: model, firmware version, capabilities, hardware revision, telemetry row limits.
+- Now: Status, State, Estimates, Every tick, References, Chip health, Bench.
+- Command: Drive (torque enable, mode, stall permit, the goals, the bus dead-man), Position table (collapsed by default), Telemetry stream, Burst capture, Bench.
+- How it talks: id and baud read-only with links "Change on the Servo page ->" / "Change in the connection popover ->"; response_deadline_us editable.
+- Settings: Travel, Drive, Protection, Motion, Tuning (collapsed by default).
+- Calibration: Motor (collapsed by default), Thermal model, Position sensor, Gear, ADC, Board facts (read-only). The position sensor rows and the gear ratio are read-only with "Edit on the Servo page ->".
+- Read profiles: the four slots. Burst: the capture page and its header.
 
 Row: label bold in column 1 with grey mono register name beneath [intermediate]; tooltip on the register name "addr 0x020, 4 bytes, int32, rw". Value in column 2 mono; read-only values get a tiny grey "ro" tag right of the value. Editable value = value button with pencil on hover -> popover. Save writes immediately; row flashes green.
 
@@ -108,7 +113,7 @@ Secondary text: grey subtitle (text-3, fs-sm) for glance facts; tooltip for long
 
 Button hierarchy: at most one filled primary per card (Connect adapter, Save in popover, Save settings, Arm). Everything else outlined secondary. Danger outline for Factory reset, Disarm, and the confirm trigger; danger filled only inside a confirm strip. Link-buttons for navigation and counter Clear.
 
-Help "?": 20 px circled question mark right of a title or control label; click opens a small popover (el-2) with one or two plain sentences; hover shows the same as a tooltip. Only where the content is non-obvious: the Calibration, Health and Capture cards, and the control-table groups Control loops, Safety, Thermal, Motor model and Profile.
+Help "?": 20 px circled question mark right of a title or control label; click opens a small popover (el-2) with one or two plain sentences; hover shows the same as a tooltip. Only where the content is non-obvious: the Calibration, Health and Capture cards, and the control-table groups Protection, Tuning and Motor.
 
 Positioning: tooltips and popovers are placed by Radix, preferring bottom-right where the side matters.
 
@@ -122,7 +127,7 @@ Empty / loading / error: loading = skeleton bars; empty = one grey sentence in a
 - Identity capability chips -> one Features sentence.
 - Clock trim and counters -> grey lines below a divider in Health.
 - Theme page and theme button -> sidebar Settings footer row.
-- Profile/capture registers -> collapsed group in Live values. Motor model constants -> collapsed group in Board.
+- Motor constants -> collapsed group in Calibration.
 - Bus voltage and motor voltage -> Electrical panel; goal -> dashed Motion series; faults -> header chip and sidebar servo row.
 - "Not calibrated" -> Servo header chip, Dashboard card mini-chip, sidebar "raw" indicator. "Unsaved changes" -> carries Save settings next to it.
 - REMOVE: stage checkbox, staged row highlight, Commit/Discard footbar; inline-in-place editors; "Open editor" dialog; ten address tabs; editable id and bus speed rows; duplicate "not set" text.

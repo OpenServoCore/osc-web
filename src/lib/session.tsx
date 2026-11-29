@@ -37,6 +37,7 @@ import {
 import { DISCONNECTED, isDisconnect } from "./bus/stats";
 import { animationFrame, BusStore } from "./bus/store";
 import { fetchDescriptor } from "./descriptor";
+import { isLayoutRefusal, updateOffer } from "./firmware-update";
 import {
   idle,
   reduce,
@@ -64,6 +65,8 @@ export interface Session {
   descriptor: Descriptor | undefined;
   descriptorError: string | undefined;
   descriptorFor: (servo: Servo) => Descriptor | undefined;
+  /** Whether the servo runs firmware of another table layout: only the update reaches it. */
+  outdated: (servo: Servo) => boolean;
   /** Per uid, the values the cards subscribe to about once a second. */
   values: ReadonlyMap<string, CardValues>;
   connect: () => Promise<void>;
@@ -133,6 +136,31 @@ async function pingAll(client: OscClient, found: Found[]): Promise<Servo[]> {
   return servos;
 }
 
+/**
+ * Brings every servo of this app's table layout to the default deadline;
+ * resolves to the ids the client refused for another layout. The client
+ * checks every id before it writes any, so a refusal sends nothing.
+ */
+async function syncDeadlines(client: OscClient, ids: number[]): Promise<number[]> {
+  const us = defaultResponseDeadlineUs();
+  try {
+    await client.syncResponseDeadline(ids, us);
+    return [];
+  } catch (e) {
+    if (!isLayoutRefusal(e)) throw e;
+  }
+  const refused: number[] = [];
+  for (const id of ids) {
+    try {
+      await client.syncResponseDeadline([id], us);
+    } catch (e) {
+      if (!isLayoutRefusal(e)) throw e;
+      refused.push(id);
+    }
+  }
+  return refused;
+}
+
 async function release(client: OscClient): Promise<void> {
   try {
     await client.close();
@@ -150,6 +178,8 @@ class Controller {
   private readonly subscriptions = new Map<string, () => void>();
   private readonly reading = new Set<string>();
   private readonly fetching = new Map<string, Promise<void>>();
+  /** Model keys of another table layout: no descriptor, no table read, only the update. */
+  private readonly outdated = new Set<string>();
   private readonly listeners = new Set<() => void>();
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -182,6 +212,10 @@ class Controller {
     return servo.ping === undefined ? undefined : this.snap.models.get(modelKey(servo.ping));
   }
 
+  isOutdated(servo: Servo): boolean {
+    return servo.ping !== undefined && this.outdated.has(modelKey(servo.ping));
+  }
+
   layoutErrorFor(servo: Servo): string | undefined {
     return servo.ping === undefined ? undefined : this.snap.layoutErrors.get(modelKey(servo.ping));
   }
@@ -196,7 +230,7 @@ class Controller {
       const { ping } = servo;
       if (ping === undefined) continue;
       const key = modelKey(ping);
-      if (this.snap.models.has(key) || this.fetching.has(key)) continue;
+      if (this.snap.models.has(key) || this.fetching.has(key) || this.outdated.has(key)) continue;
       const fetched = fetchDescriptor(ping.model, ping.fw)
         .then(
           (descriptor) => {
@@ -225,6 +259,17 @@ class Controller {
         });
       this.fetching.set(key, fetched);
     }
+  }
+
+  private refuse(servos: Servo[]): void {
+    const layoutErrors = new Map(this.snap.layoutErrors);
+    for (const { ping } of servos) {
+      if (ping === undefined) continue;
+      const key = modelKey(ping);
+      this.outdated.add(key);
+      layoutErrors.set(key, updateOffer(unpackVersion(ping.fw)));
+    }
+    if (servos.length > 0) this.set({ layoutErrors });
   }
 
   async connect(): Promise<void> {
@@ -261,9 +306,10 @@ class Controller {
           const servos = await pingAll(client, await client.discover());
           // An id more than one node answers would collide on the deadline read.
           const unique = servos.filter((s) => s.ping !== undefined).map((s) => s.id);
-          await client.syncResponseDeadline(unique, defaultResponseDeadlineUs());
+          const refused = await syncDeadlines(client, unique);
           const rails = await client.rails();
           if (this.snap.client !== client) return undefined;
+          this.refuse(servos.filter((s) => refused.includes(s.id)));
           this.dispatch({ type: "found", servos, baud, rails });
           this.bus.roster([...new Set(servos.map((s) => s.id))]);
           this.loadModels(servos);
@@ -530,6 +576,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     descriptor: selected === undefined ? undefined : ctl.modelFor(selected)?.descriptor,
     descriptorError: selected === undefined ? undefined : ctl.layoutErrorFor(selected),
     descriptorFor: (servo) => ctl.modelFor(servo)?.descriptor,
+    outdated: (servo) => ctl.isOutdated(servo),
     values: snap.values,
     connect: () => ctl.connect(),
     disconnect: async () => {

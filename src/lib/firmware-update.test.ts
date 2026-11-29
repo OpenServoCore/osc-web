@@ -2,10 +2,12 @@ import type { BootRow, ImageCheck, Version } from "@openservocore/client";
 import { expect, test } from "vitest";
 import {
   canEnter,
+  cardOffer,
   COMPAT_UNSET,
   deviceLabel,
   fileRefusal,
   installedVersion,
+  isLayoutRefusal,
   leaveWarning,
   locked,
   LOST_WARNING,
@@ -17,6 +19,7 @@ import {
   stepIndex,
   STUCK_WARNING,
   UPDATE_RATE_DEFAULT,
+  updateOffer,
   updatingText,
   verdictText,
   type LoadedFile,
@@ -179,4 +182,21 @@ test("the installed version is the app's own report unless the bootloader's is n
   const board = row("aaaaaaaaaaaaaaaaaaaaaaa3", KEY, false);
   expect(installedVersion(board, apps)).toBeNull();
   expect(installedVersion({ ...board, appVersion: [0, 1, 0] }, apps)).toEqual([0, 1, 0]);
+});
+
+test("the client's refusal of another table layout is told apart from every other failure", () => {
+  const refusal = new Error(
+    "the servo runs firmware 0.1.2, this host speaks the 0.2 table: update the servo's firmware first",
+  );
+  expect(isLayoutRefusal(refusal)).toBe(true);
+  expect(isLayoutRefusal(refusal.message)).toBe(true);
+  expect(isLayoutRefusal(new Error("servo: Range"))).toBe(false);
+  expect(isLayoutRefusal(new Error("The device was disconnected."))).toBe(false);
+});
+
+test("a servo of another table layout is offered the firmware update", () => {
+  expect(updateOffer([0, 1, 2])).toBe(
+    "This servo runs firmware 0.1.2, whose control table this app does not read: update the servo's firmware (Update firmware, in the sidebar).",
+  );
+  expect(cardOffer([0, 1, 2])).toBe("Firmware 0.1.2: update the servo's firmware");
 });

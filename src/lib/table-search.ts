@@ -1,6 +1,6 @@
-import type { Group, SearchEntry, TabName } from "./table-model";
+import { groupKey, type Group, type SearchEntry, type TabName } from "./table-model";
 
-/** Where a search hit sits in the table: its tab, its group and its row's register name. */
+/** Where a search hit sits in the table: its tab, its group's key and its row's register name. */
 export interface SearchTarget {
   tab: TabName;
   group: string;
@@ -8,13 +8,13 @@ export interface SearchTarget {
 }
 
 export function searchTarget(entry: SearchEntry): SearchTarget {
-  return { tab: entry.tab, group: entry.group, row: entry.name };
+  return { tab: entry.tab, group: groupKey(entry.tab, entry.group), row: entry.name };
 }
 
 export type OpenGroups = ReadonlyMap<string, boolean>;
 
-export function initialOpen(groups: readonly Pick<Group, "label" | "expanded">[]): OpenGroups {
-  return new Map(groups.map((g) => [g.label, g.expanded]));
+export function initialOpen(groups: readonly Pick<Group, "key" | "expanded">[]): OpenGroups {
+  return new Map(groups.map((g) => [g.key, g.expanded]));
 }
 
 export function withOpen(open: OpenGroups, group: string, value: boolean): OpenGroups {

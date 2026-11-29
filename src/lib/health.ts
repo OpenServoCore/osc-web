@@ -1,4 +1,5 @@
 import type { Health } from "@openservocore/client";
+import { FAULTS, faultNames } from "./bus/spans";
 import { FAULT_CONFIG_BIT, refusal, type StoreState } from "./store-state";
 
 export type Level = "fault" | "ok";
@@ -8,22 +9,19 @@ export interface Statement {
   text: string;
 }
 
-/** `fault_flags` bit order (protocol sec 5.3 alarm register). */
-const FAULTS: readonly string[] = [
-  "Over current: the drive pulled more than its current limit.",
-  "Over temperature: the winding estimate reached the cutoff.",
-  "Stalled: holding current with no movement.",
-  "Position error: the servo stayed away from its goal for too long.",
-  "Sensor fault: the position readings jumped further than a step can.",
-  "Under voltage: the bus rail sagged below the limit.",
-  "Closed loop refused: Ke, the current cap or the speed ceiling is unset.",
-];
-
 /**
  * Every latched fault clears the same way: the torque_enable 0->1 edge is the
  * only ack, and until it comes the motor stays off (firmware kernel/faults.rs).
  */
 const CLEAR = "The motor stays off until torque is switched off and on again.";
+
+/** The latched faults in brackets after the claim, or the bare claim while one has no name. */
+function latched(faultFlags: number): string {
+  const names = faultNames(faultFlags);
+  if (names === undefined || names.length === 0) return "a fault is latched";
+  const shown = names.map((n) => n.charAt(0).toLowerCase() + n.slice(1)).join(", ");
+  return `${names.length === 1 ? "a fault is" : "faults are"} latched (${shown})`;
+}
 
 /**
  * The Live page's line under the torque switch. A motion fault re-latches the
@@ -32,9 +30,10 @@ const CLEAR = "The motor stays off until torque is switched off and on again.";
  */
 export function latchedLine(faultFlags: number, goalAtStop: boolean): string {
   const motion = (faultFlags & ~(1 << FAULT_CONFIG_BIT)) !== 0;
+  const head = `Motor is off: ${latched(faultFlags)}.`;
   return motion && goalAtStop
-    ? "Motor is off: a fault is latched. Move the goal away from the stop, then switch torque off and on."
-    : "Motor is off: a fault is latched. Switch torque off and on to clear it.";
+    ? `${head} Move the goal away from the stop, then switch torque off and on.`
+    : `${head} Switch torque off and on to clear it.`;
 }
 
 function plural(n: number, word: string): string {
@@ -45,7 +44,8 @@ function plural(n: number, word: string): string {
 function faultLine(bit: number, store: StoreState | undefined): string {
   const reason = store === undefined ? undefined : refusal("Position", store);
   if (bit === FAULT_CONFIG_BIT && reason !== undefined) return reason;
-  return FAULTS[bit] ?? `Unknown fault, bit ${bit}.`;
+  const fault = FAULTS[bit];
+  return fault === undefined ? `Unknown fault, bit ${bit}.` : `${fault.name}: ${fault.cause}`;
 }
 
 /** The latched faults, lowest bit first, else the all-clear; unsaved changes are the stored-state banner's. */

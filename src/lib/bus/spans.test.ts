@@ -6,6 +6,7 @@ import {
   constantsFrom,
   decodeSpan,
   decodeValues,
+  faultNames,
   faultText,
   healthFrom,
   HEALTH_REGISTERS,
@@ -250,6 +251,14 @@ test("faultText names the latched bits, lowest first", () => {
   expect(faultText((1 << 0) | (1 << 7))).toBe("Overcurrent, Bus dead-man");
   expect(faultText(1 << 5)).toBe("Fault 0x20");
   expect(faultText(1 << 8)).toBe("Fault 0x100");
+});
+
+test("faultNames names every latched bit, or none while one has no name", () => {
+  expect(faultNames(0)).toEqual([]);
+  expect(faultNames(1 << 3)).toEqual(["Position error"]);
+  expect(faultNames((1 << 0) | (1 << 7))).toEqual(["Overcurrent", "Bus dead-man"]);
+  expect(faultNames((1 << 3) | (1 << 5))).toBeUndefined();
+  expect(faultNames(1 << 8)).toBeUndefined();
 });
 
 test("limitText names what governs, lowest first", () => {

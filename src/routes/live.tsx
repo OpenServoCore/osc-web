@@ -31,10 +31,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useBus, useClientOnce, useReadOnce, useRegisters, useRing } from "@/lib/bus/hooks";
 import { useChartTokens, type ChartTokens } from "@/lib/chart-theme";
 import {
+  CAP_REGISTERS,
   clampGoal,
   CONTROL_REGISTERS,
   decodeControl,
   dutyPercent,
+  goalCapCounts,
+  goalCapLine,
   goalOf,
   goalAtStop,
   displayEnds,
@@ -45,6 +48,7 @@ import {
   limitsFromTable,
   modeLabel,
   modeName,
+  modeWrites,
   WINDOWS_S,
   type GoalRegister,
   type GoalUnits,
@@ -575,6 +579,7 @@ function Controls({
   const bus = useBus();
   const { servos, values, descriptorFor } = useSession();
   const snapshot = useRegisters(id, CONTROL_REGISTERS, "fast");
+  const caps = useRegisters(id, CAP_REGISTERS, "fast");
   const limitRead = useReadOnce(id, LIMIT_REGISTERS, [modeField]);
   const [draft, setDraft] = useState<Draft>();
   const [error, setError] = useState<string>();
@@ -626,6 +631,9 @@ function Controls({
   const write = (register: string, value: Value) => {
     settle(bus.write(id, register, value));
   };
+  const writeMode = (to: ModeName | undefined, value: number) => {
+    for (const [register, v] of modeWrites(mode, to, value)) write(register, v);
+  };
 
   // The app owns the mode: the preference goes to the servo, never the other
   // way round. One write per servo and preference, re-armed the moment the
@@ -640,7 +648,7 @@ function Controls({
     const key = `${id}:${modePref}`;
     if (asked.current === key) return;
     asked.current = key;
-    write("mode", { kind: "enum", value: wanted });
+    writeMode(modePref, wanted);
   });
 
   const spec =
@@ -688,6 +696,15 @@ function Controls({
     state !== undefined &&
     limits !== undefined &&
     goalAtStop(state.goals.goal_position, config.cal, limits);
+  const cap =
+    state === undefined || caps === undefined || caps.stale
+      ? undefined
+      : goalCapCounts(
+          mode,
+          state.goals.goal_current,
+          caps.read("limit_flags"),
+          caps.read("i_lim_counts"),
+        );
   const problem = error ?? limitRead.error;
 
   const setTorque = (on: boolean) => {
@@ -714,7 +731,7 @@ function Controls({
               setModePref(name);
               asked.current = `${id}:${name}`;
             }
-            write("mode", { kind: "enum", value });
+            writeMode(name, value);
           }}
         >
           <SelectTrigger id={modeId} className="flex-1" disabled={modeField === undefined}>
@@ -740,6 +757,22 @@ function Controls({
         <p className="text-sm text-warning" aria-label="Mode gate">
           {gate}
         </p>
+      )}
+      {cap !== undefined && (
+        <div className="flex items-center gap-2">
+          <p className="flex-1 text-sm text-warning" aria-label="Current cap">
+            {goalCapLine(cap, { cal: config.cal, sense: config.sense, raw })}
+          </p>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              write("goal_current", { kind: "int", value: 0 });
+            }}
+          >
+            Clear
+          </Button>
+        </div>
       )}
       {active !== undefined && mode !== undefined && active !== mode && (
         <p className="text-sm text-text-3">running {modeLabel(active)}</p>

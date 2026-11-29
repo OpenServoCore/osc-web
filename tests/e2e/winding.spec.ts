@@ -23,7 +23,6 @@ test("the health block reads the winding and the board in C beside the CONFIG cu
 
 test("a cutoff written to CONFIG is the cutoff the health block reads", async ({ page }) => {
   await openTable(page);
-  await page.getByRole("button", { name: /^Thermal/ }).click();
   await tableRow(page, "cutoff_cc").getByRole("button", { expanded: false }).click();
   const editor = page.getByRole("dialog");
   await editor.getByRole("textbox").fill("8550");

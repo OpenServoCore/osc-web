@@ -27,7 +27,7 @@ test("a servo without a table says so, with no gains to read", async ({ page }) 
   await expect(card.getByLabel("Table facts")).toContainText("Stops at raw 5 and 4095");
   await expect(card.getByLabel("Table facts")).not.toContainText("Local gain");
   await expect(card.getByRole("region", { name: "Error vs position" })).toHaveCount(0);
-  await expect(card.getByText("pos_lut_state 0x1de = 0 IDENTITY")).toBeVisible();
+  await expect(card.getByText("pos_lut_state 0x126 = 0 IDENTITY")).toBeVisible();
 });
 
 test("the mg90-a table reads live, its gains and error in degrees and percent of travel", async ({
@@ -54,7 +54,7 @@ test("the mg90-a table reads live, its gains and error in degrees and percent of
   );
   await expect(card.getByRole("region", { name: "Local gain" })).toHaveCount(0);
   await expect(card.getByRole("region", { name: "Correction curve" })).toHaveCount(0);
-  await expect(card.getByText("pos_lut_state 0x1de = 2 LIVE")).toBeVisible();
+  await expect(card.getByText("pos_lut_state 0x126 = 2 LIVE")).toBeVisible();
   // Hovering the plot reads the position under the cursor and the error the
   // table removes there. The readout rounds the position to 0.1 deg, which
   // is about two raw counts, so any of those counts' readouts is the answer.

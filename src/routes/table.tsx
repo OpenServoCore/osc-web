@@ -48,16 +48,11 @@ const FLASH_MS = 800;
 
 const HELP: ReadonlyMap<string, string> = new Map([
   [
-    "Control loops",
-    "Gains of the current, velocity and position loops and the observer behind them.",
+    "Protection",
+    "Trip thresholds and what the servo does when one is crossed. The thermal cutoff is on the winding estimate: the servo runs at full current up to it, then stops with the over temperature fault.",
   ],
-  ["Safety", "Trip thresholds and what the servo does when one is crossed."],
-  [
-    "Thermal",
-    "The cutoff on the winding estimate: the servo runs at full current up to it, then stops with the over temperature fault.",
-  ],
-  ["Motor model", "Electrical and mechanical constants of the motor the estimators rely on."],
-  ["Profile/capture", "Read profiles and the telemetry burst window."],
+  ["Tuning", "Gains of the position, velocity and current loops and the observer behind them."],
+  ["Motor", "Electrical and mechanical constants of the motor the estimators rely on."],
 ]);
 
 const linkClass = "text-sm text-accent underline-offset-4 hover:underline";
@@ -177,7 +172,7 @@ function Table({
             </TabsTrigger>
           ))}
         </TabsList>
-        {tab !== "Live values" && (
+        {model.tabs.find((t) => t.name === tab)?.live !== true && (
           <Button
             variant="outline"
             size="xs"
@@ -228,7 +223,7 @@ interface PanelProps {
 }
 
 function TabPanel(props: PanelProps) {
-  return props.tab.name === "Live values" ? <LivePanel {...props} /> : <StaticPanel {...props} />;
+  return props.tab.live ? <LivePanel {...props} /> : <StaticPanel {...props} />;
 }
 
 function useRegisterNames(tab: Tab): string[] {
@@ -250,7 +245,7 @@ function StaticPanel(props: PanelProps) {
   return <Panel {...props} values={values} error={error} seq={snapshot?.seq} onWrite={reload} />;
 }
 
-/** The Live values tab: a slow subscription, which carries a write back itself. */
+/** A live tab: a slow subscription, which carries a write back itself. */
 function LivePanel(props: PanelProps) {
   const names = useRegisterNames(props.tab);
   const snapshot = useRegisters(props.id, names, "slow");
@@ -337,11 +332,11 @@ function Panel({
       {error !== undefined && <p className="text-danger">{error}</p>}
       {tab.groups.map((group) => (
         <GroupSection
-          key={group.label}
+          key={group.key}
           group={group}
-          open={open.get(group.label) ?? group.expanded}
+          open={open.get(group.key) ?? group.expanded}
           onOpenChange={(next) => {
-            onToggle(group.label, next);
+            onToggle(group.key, next);
           }}
           values={values}
           cal={cal}

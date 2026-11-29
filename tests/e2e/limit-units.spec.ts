@@ -6,7 +6,6 @@ test("the trajectory limits read in degrees with the register's own value beside
   page,
 }) => {
   await openTable(page);
-  await page.getByRole("button", { name: /^Control loops/ }).click();
   const velocity = tableRow(page, "speed_ceiling_cps").getByRole("cell");
   await expect(velocity).toContainText("74°/s");
   await expect(velocity).toContainText("1500 counts/s");

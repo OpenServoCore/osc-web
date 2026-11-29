@@ -5,6 +5,7 @@ import {
   CircleAlert,
   CircleCheck,
   Cog,
+  HardDriveUpload,
   Pencil,
   Plug,
   RefreshCw,
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { faultText, type CardValues } from "@/lib/bus/spans";
+import { cardOffer } from "@/lib/firmware-update";
 import { formatQuantity, formatVersion, hex16 } from "@/lib/format";
 import { useSession, type Servo } from "@/lib/session";
 import { warnings } from "@/lib/store-state";
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/")({ component: Dashboard });
 const SKELETONS = 3;
 
 function Dashboard() {
-  const { status, servos, values, select, discover } = useSession();
+  const { status, servos, values, select, discover, outdated } = useSession();
   const [, setConnectionOpen] = useConnectionPopover();
   return (
     <>
@@ -72,6 +74,7 @@ function Dashboard() {
               key={servo.uid}
               servo={servo}
               values={values.get(servo.uid)}
+              outdated={outdated(servo)}
               onOpen={() => {
                 select(servo.id);
               }}
@@ -134,10 +137,13 @@ function Readout({ label, children }: { label: ReactNode; children: ReactNode })
 function ServoCard({
   servo,
   values,
+  outdated,
   onOpen,
 }: {
   servo: Servo;
   values: CardValues | undefined;
+  /** Of another table layout: no values will come, only the update offer shows. */
+  outdated: boolean;
   onOpen: () => void;
 }) {
   const { ping } = servo;
@@ -175,58 +181,13 @@ function ServoCard({
           </CardAction>
         </CardHeader>
         <CardContent>
-          <Readouts>
-            <Readout label="Position">
-              {values === undefined ? (
-                <Skeleton className="h-6 w-20" />
-              ) : values.constants.calibrated.valid ? (
-                formatQuantity(
-                  positionDeg(values.live.pos, values.constants.calibration),
-                  DISPLAY.position,
-                )
-              ) : (
-                formatQuantity(values.live.pos, DISPLAY.raw)
-              )}
-            </Readout>
-            <Readout label="Temperature">
-              {values === undefined ? (
-                <Skeleton className="h-6 w-20" />
-              ) : (
-                formatQuantity(
-                  temperatureC(values.live.ntcRaw, values.constants.sense),
-                  DISPLAY.temperature,
-                )
-              )}
-            </Readout>
-            <Readout label="Current">
-              {values === undefined ? (
-                <Skeleton className="h-6 w-20" />
-              ) : (
-                formatQuantity(
-                  currentMa(
-                    values.live.current,
-                    values.live.biases.currentBiasCounts,
-                    values.constants.sense,
-                  ),
-                  DISPLAY.current,
-                )
-              )}
-            </Readout>
-            <Readout label="Bus voltage">
-              {values === undefined ? (
-                <Skeleton className="h-6 w-20" />
-              ) : (
-                formatQuantity(
-                  busV(values.live.vbusRaw, values.constants.sense),
-                  DISPLAY.busVoltage,
-                )
-              )}
-            </Readout>
-          </Readouts>
-          {values === undefined ? (
-            <Skeleton className="h-5 w-24" />
+          {outdated && ping !== undefined ? (
+            <p className="flex items-start gap-1.5 text-warning">
+              <HardDriveUpload className="mt-0.5 size-4 shrink-0" />
+              {cardOffer(unpackVersion(ping.fw))}
+            </p>
           ) : (
-            <StatusLine values={values} fault={fault} />
+            <CardValuesView values={values} />
           )}
         </CardContent>
         <CardFooter className="flex-wrap justify-between gap-x-4 font-mono text-xs text-text-3">
@@ -241,6 +202,64 @@ function ServoCard({
         </CardFooter>
       </Card>
     </Link>
+  );
+}
+
+function CardValuesView({ values }: { values: CardValues | undefined }) {
+  const fault = values === undefined ? undefined : faultText(values.health.faultFlags);
+  return (
+    <>
+      <Readouts>
+        <Readout label="Position">
+          {values === undefined ? (
+            <Skeleton className="h-6 w-20" />
+          ) : values.constants.calibrated.valid ? (
+            formatQuantity(
+              positionDeg(values.live.pos, values.constants.calibration),
+              DISPLAY.position,
+            )
+          ) : (
+            formatQuantity(values.live.pos, DISPLAY.raw)
+          )}
+        </Readout>
+        <Readout label="Temperature">
+          {values === undefined ? (
+            <Skeleton className="h-6 w-20" />
+          ) : (
+            formatQuantity(
+              temperatureC(values.live.ntcRaw, values.constants.sense),
+              DISPLAY.temperature,
+            )
+          )}
+        </Readout>
+        <Readout label="Current">
+          {values === undefined ? (
+            <Skeleton className="h-6 w-20" />
+          ) : (
+            formatQuantity(
+              currentMa(
+                values.live.current,
+                values.live.biases.currentBiasCounts,
+                values.constants.sense,
+              ),
+              DISPLAY.current,
+            )
+          )}
+        </Readout>
+        <Readout label="Bus voltage">
+          {values === undefined ? (
+            <Skeleton className="h-6 w-20" />
+          ) : (
+            formatQuantity(busV(values.live.vbusRaw, values.constants.sense), DISPLAY.busVoltage)
+          )}
+        </Readout>
+      </Readouts>
+      {values === undefined ? (
+        <Skeleton className="h-5 w-24" />
+      ) : (
+        <StatusLine values={values} fault={fault} />
+      )}
+    </>
   );
 }
 

@@ -9,7 +9,7 @@ async function openEditor(page: Page, name: string): Promise<Locator> {
 
 test("a number edit shows after apply and survives a refresh", async ({ page }) => {
   await openTable(page);
-  await page.getByRole("button", { name: /^Identity and bus/ }).click();
+  await page.getByRole("tab", { name: "How it talks" }).click();
   const cell = tableRow(page, "response_deadline_us").getByRole("cell");
   await expect(cell).toHaveText(/^\d+ µs$/);
   const next = Number(/^\d+/.exec((await cell.textContent()) ?? "")?.[0]) + 100;
@@ -44,9 +44,9 @@ test("an enum row picks a variant through the select", async ({ page }) => {
   await expect(cell).toHaveText("Yield");
 });
 
-test("Live values moves on its own", async ({ page }) => {
+test("Now moves on its own", async ({ page }) => {
   await openTable(page);
-  await page.getByRole("tab", { name: "Live values" }).click();
+  await page.getByRole("tab", { name: "Now" }).click();
   // The replayed pot sits at its rail for seconds at a time; the motor
   // current moves every tick.
   const cell = tableRow(page, "current_raw").getByRole("cell");
@@ -56,9 +56,9 @@ test("Live values moves on its own", async ({ page }) => {
   await expect(cell).toHaveText(/^\d+ raw counts$/);
 });
 
-test("a Live values edit flashes its row and shows the written value", async ({ page }) => {
+test("a Command edit flashes its row and shows the written value", async ({ page }) => {
   await openTable(page);
-  await page.getByRole("tab", { name: "Live values" }).click();
+  await page.getByRole("tab", { name: "Command" }).click();
   const row = tableRow(page, "stall_permit");
   const cell = row.getByRole("cell");
   await expect(cell).toHaveText(/^(On|Off)$/);

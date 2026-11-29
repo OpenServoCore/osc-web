@@ -1,7 +1,7 @@
 import { Descriptor, initSync, telColumns, type TelChunk } from "@openservocore/client";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import descriptorJson from "../../../open-servo-core/descriptors/osc-servo/0.1.json";
+import descriptorJson from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
 import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   coverFields,
@@ -59,12 +59,12 @@ test("the presets are the protocol's common rows", () => {
   // identification's four in two with current_trough riding along; the raw
   // frame in one, pos to the B tap.
   expect(six).toEqual([
-    { addr: 0x236, len: 2 },
-    { addr: 0x23c, len: 10 },
+    { addr: 0x05e, len: 2 },
+    { addr: 0x064, len: 10 },
   ]);
   expect(ident).toEqual([
-    { addr: 0x236, len: 2 },
-    { addr: 0x242, len: 8 },
+    { addr: 0x05e, len: 2 },
+    { addr: 0x06a, len: 8 },
   ]);
   expect(telColumns(descriptor, chunksOf(PRESETS[1].keys)).map((c) => c.name)).toEqual([
     "pos",
@@ -73,7 +73,7 @@ test("the presets are the protocol's common rows", () => {
     "i_tick_counts",
     "vdiff_counts",
   ]);
-  expect(raw).toEqual([{ addr: 0x236, len: 12 }]);
+  expect(raw).toEqual([{ addr: 0x05e, len: 12 }]);
   expect(DEFAULT_FIELDS).toEqual(PRESETS[0].keys);
 });
 
@@ -88,8 +88,8 @@ test("an estimate rides in the second chunk behind the tick block", () => {
 
 test("one block wider than a row splits at its widest gap", () => {
   expect(chunksOf(["current_raw", "vmotor_a", "i_tick_counts", "vdiff_counts"])).toEqual([
-    { addr: 0x23c, len: 4 },
-    { addr: 0x246, len: 4 },
+    { addr: 0x064, len: 4 },
+    { addr: 0x06e, len: 4 },
   ]);
 });
 

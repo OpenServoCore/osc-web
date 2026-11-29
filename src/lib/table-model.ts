@@ -12,7 +12,15 @@ import {
   type ReadRegister,
 } from "./units";
 
-export type TabName = "Settings" | "Calibration" | "Board" | "Live values";
+export type TabName =
+  | "Who it is"
+  | "Now"
+  | "Command"
+  | "How it talks"
+  | "Settings"
+  | "Calibration"
+  | "Read profiles"
+  | "Burst";
 
 export type Link = "connection" | "servo";
 
@@ -27,6 +35,8 @@ export interface Row {
 }
 
 export interface Group {
+  /** Unique across tabs: two tabs may hold groups of one label. */
+  key: string;
   label: string;
   help: boolean;
   expanded: boolean;
@@ -35,6 +45,8 @@ export interface Group {
 
 export interface Tab {
   name: TabName;
+  /** Read on a slow subscription, not once on arrival. */
+  live: boolean;
   groups: Group[];
 }
 
@@ -57,80 +69,98 @@ interface GroupSpec {
   help?: true;
   collapsed?: true;
   link?: Link;
-  /** The first field of each firmware block (regions/*.rs) the group holds. */
+  /**
+   * The first field of each firmware block (regions/*.rs) the group holds,
+   * or of the group itself where it starts inside a block.
+   */
   blocks: readonly string[];
 }
 
 interface TabSpec {
   name: TabName;
+  live?: true;
   groups: readonly GroupSpec[];
 }
 
-const IDENTITY: GroupSpec = {
-  label: "Identity and bus",
-  collapsed: true,
-  blocks: ["model_number"],
-};
+const WHO: GroupSpec = { label: "Who it is", blocks: ["model_number"] };
 
 const TABS: readonly TabSpec[] = [
+  { name: "Who it is", groups: [WHO] },
+  {
+    name: "Now",
+    live: true,
+    groups: [
+      { label: "Status", blocks: ["fault_flags"] },
+      { label: "State", blocks: ["mode_active"] },
+      { label: "Estimates", blocks: ["theta_hat_q16"] },
+      { label: "Every tick", blocks: ["pos"] },
+      { label: "References", blocks: ["current_bias_counts"] },
+      { label: "Chip health", blocks: ["tick_load_mean_q15"] },
+      { label: "Bench", blocks: ["bench_omega_ref_q16"] },
+    ],
+  },
+  {
+    name: "Command",
+    live: true,
+    groups: [
+      { label: "Drive", blocks: ["torque_enable"] },
+      { label: "Position table", collapsed: true, blocks: ["pos_lut_page"] },
+      { label: "Telemetry stream", blocks: ["tel_chunk0_addr"] },
+      { label: "Burst capture", blocks: ["burst_duty_q15"] },
+      { label: "Bench", blocks: ["bench_lamp_ticks", "bench_inject_accel_q88"] },
+    ],
+  },
+  { name: "How it talks", groups: [{ label: "How it talks", blocks: ["id"] }] },
   {
     name: "Settings",
     groups: [
-      IDENTITY,
-      { label: "Motion limits", blocks: ["pos_min_phys_counts", "pos_min_soft_counts"] },
+      { label: "Travel", blocks: ["pos_min_phys_counts", "pos_min_soft_counts"] },
+      { label: "Drive", blocks: ["drive_polarity"] },
+      {
+        label: "Protection",
+        help: true,
+        blocks: ["current_limit_counts", "rail_fold_q8", "cutoff_cc"],
+      },
+      { label: "Motion", blocks: ["speed_ceiling_cps"] },
       // The observer gains close the same loops the PI gains do.
       {
-        label: "Control loops",
+        label: "Tuning",
         help: true,
         collapsed: true,
-        blocks: ["i_kp_q88", "v_kp_q88", "p_kp_q88", "l1_q016"],
+        blocks: ["p_kp_q88", "v_kp_q88", "i_kp_q88", "l1_q016"],
       },
-      // Fault thresholds are the other half of the stall and trip policy.
-      { label: "Safety", help: true, blocks: ["current_limit_counts", "pos_error_time_ticks"] },
-      { label: "Thermal", help: true, collapsed: true, blocks: ["cutoff_cc"] },
     ],
   },
   {
     name: "Calibration",
-    groups: [{ label: "Calibration", link: "servo", blocks: ["raw_min", "angle_min_cdeg"] }],
-  },
-  {
-    name: "Board",
     groups: [
+      { label: "Motor", help: true, collapsed: true, blocks: ["r_q12"] },
+      { label: "Thermal model", blocks: ["th_rise_q016"] },
+      { label: "Position sensor", link: "servo", blocks: ["raw_min", "angle_min_cdeg"] },
+      { label: "Gear", blocks: ["gear_ratio_centi", "gear_class"] },
+      { label: "ADC", blocks: ["adc_wide_mid_q4"] },
       {
-        label: "Board constants",
-        blocks: ["th_rise_q016", "shunt_r_mohm", "vbus_div_top_ohm", "pwm_period_ticks"],
-      },
-      { label: "Motor model", help: true, collapsed: true, blocks: ["r_q12", "ke_uvs_per_rad"] },
-    ],
-  },
-  {
-    name: "Live values",
-    groups: [
-      // Mode detail is the fault code's neighbour, not an estimate.
-      { label: "Status", blocks: ["fault_flags", "mode_active", "limit_flags"] },
-      { label: "Health", blocks: ["tick_load_mean_q15"] },
-      { label: "Estimates", blocks: ["theta_hat_q16"] },
-      // Identification aggregates are windowed raw counts, not estimator output.
-      { label: "Raw samples", blocks: ["pos", "current_bias_counts"] },
-      {
-        label: "Commands",
-        blocks: ["torque_enable", "bench_lamp_ticks", "burst_duty_q15", "tel_chunk0_addr"],
-      },
-      { label: "Position table window", collapsed: true, blocks: ["pos_lut_page"] },
-      {
-        label: "Profile/capture",
-        help: true,
-        collapsed: true,
-        blocks: ["profile_words", "burst_page_echo"],
+        label: "Board facts",
+        blocks: [
+          "ntc_site",
+          "ntc_pullup_ohm",
+          "vdd_mv",
+          "shunt_r_mohm",
+          "vbus_div_top_ohm",
+          "tick_hz",
+          "i_settle_start_ticks",
+        ],
       },
     ],
   },
+  { name: "Read profiles", groups: [{ label: "Read profiles", blocks: ["profile_words"] }] },
+  { name: "Burst", live: true, groups: [{ label: "Burst capture", blocks: ["burst_page_echo"] }] },
 ];
 
 const LINKS: ReadonlyMap<string, Link> = new Map([
   ["id", "servo"],
   ["baud_rate_idx", "connection"],
+  ["gear_ratio_centi", "servo"],
 ]);
 
 const UNITS: ReadonlyMap<string, string> = new Map([
@@ -223,7 +253,7 @@ function slots(fields: readonly Field[]): Slot[] {
 }
 
 function locate(at: readonly Slot[], addr: number): GroupSpec {
-  return at.reduce((hit, slot) => (slot.start <= addr ? slot.spec : hit), IDENTITY);
+  return at.reduce((hit, slot) => (slot.start <= addr ? slot.spec : hit), WHO);
 }
 
 function toRow(field: Field, spec: GroupSpec): Row {
@@ -240,13 +270,19 @@ function toRow(field: Field, spec: GroupSpec): Row {
   };
 }
 
+export function groupKey(tab: TabName, label: string): string {
+  return `${tab} / ${label}`;
+}
+
 export function buildTable(descriptor: Pick<Descriptor, "fields">): TableModel {
   const fields = [...descriptor.fields()].sort((a, b) => a.addr - b.addr);
   const at = slots(fields);
   const owner = new Map(fields.map((field) => [field, locate(at, field.addr)]));
   const tabs = TABS.map((tab) => ({
     name: tab.name,
+    live: tab.live === true,
     groups: tab.groups.map((spec) => ({
+      key: groupKey(tab.name, spec.label),
       label: spec.label,
       help: spec.help === true,
       expanded: spec.collapsed !== true,

@@ -18,17 +18,21 @@ function image(version: [number, number, number]): Buffer {
   return bytes;
 }
 
-async function openDialog(page: Page, search: string): Promise<Locator> {
+async function openDialog(
+  page: Page,
+  search: string,
+  version: [number, number, number] = [9, 8, 7],
+): Promise<Locator> {
   await page.goto(`/?${search}`);
   await expect(page.getByRole("button", { name: /^Connected/ })).toBeVisible();
   await page.getByRole("button", { name: "Update firmware" }).click();
   const dialog = page.getByRole("dialog", { name: "Update firmware" });
   await dialog.getByLabel("Firmware files").setInputFiles({
-    name: "osc-9.8.7.bin",
+    name: `osc-${version.join(".")}.bin`,
     mimeType: "application/octet-stream",
-    buffer: image([9, 8, 7]),
+    buffer: image(version),
   });
-  await expect(dialog.getByText("Version 9.8.7")).toBeVisible();
+  await expect(dialog.getByText(`Version ${version.join(".")}`)).toBeVisible();
   await dialog.getByRole("button", { name: "Enter bootloaders" }).click();
   return dialog;
 }
@@ -130,4 +134,47 @@ test("a lost adapter unlocks the dialog and hands over to Reconnect", async ({ p
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Connection lost" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Reconnect" })).toBeVisible();
+});
+
+test("a servo of another table layout is offered the update in place of its table", async ({
+  page,
+}) => {
+  const descriptors: string[] = [];
+  page.on("request", (r) => {
+    const { pathname } = new URL(r.url());
+    if (pathname.startsWith("/descriptors/")) descriptors.push(pathname);
+  });
+  const dialog = await openDialog(page, "sim=1,2", [0, 1, 2]);
+  await dialog.getByRole("checkbox", { name: /^Update ID 1 / }).click();
+  await dialog.getByRole("button", { name: "Flash selected" }).click();
+  await expect(status(dialog, "ID 1", "Installed")).toBeVisible();
+  await dialog.getByRole("button", { name: "Restart all" }).click();
+  await expect(
+    dialog.getByRole("region", { name: "Back on the bus" }).getByRole("listitem").filter({
+      hasText: "ID 1",
+    }),
+  ).toContainText("0.1.2");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.getByRole("button", { name: /^Connected/ })).toBeVisible();
+  const offer =
+    "This servo runs firmware 0.1.2, whose control table this app does not read: update the servo's firmware (Update firmware, in the sidebar).";
+  const card = page.getByRole("link", { name: /^ID 1\b/ });
+  await expect(card).toContainText("Firmware 0.1.2: update the servo's firmware");
+  await expect(card.getByText("Position")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^ID 2\b/ }).getByText("No faults")).toBeVisible();
+  await page.getByRole("button", { name: "ID 1" }).click();
+  await expect(page.getByRole("region", { name: "About" }).getByText(offer)).toBeVisible();
+  await page.getByRole("link", { name: "Control table" }).click();
+  await expect(page.getByRole("heading", { name: "Control table" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText(offer)).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+  expect(descriptors).not.toContain("/descriptors/osc-servo/0.1.json");
+
+  await page.getByRole("button", { name: "ID 2" }).click();
+  await page.getByRole("link", { name: "Control table" }).click();
+  await expect(page.getByRole("tab", { name: "Settings" })).toBeVisible({ timeout: 15_000 });
 });

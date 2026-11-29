@@ -23,7 +23,7 @@ interface RawDescriptor {
 
 const raw = JSON.parse(
   readFileSync(
-    new URL("../../../open-servo-core/descriptors/osc-servo/0.1.json", import.meta.url),
+    new URL("../../../open-servo-core/descriptors/osc-servo/0.2.json", import.meta.url),
     "utf8",
   ),
 ) as RawDescriptor;
@@ -46,26 +46,16 @@ function placement(name: string): [TabName, string] {
 }
 
 describe("buildTable", () => {
-  test("four tabs with the spec's groups in order", () => {
-    expect(model.tabs.map((t) => t.name)).toEqual([
-      "Settings",
-      "Calibration",
-      "Board",
-      "Live values",
-    ]);
-    expect(model.tabs.map((t) => t.groups.map((g) => g.label))).toEqual([
-      ["Identity and bus", "Motion limits", "Control loops", "Safety", "Thermal"],
-      ["Calibration"],
-      ["Board constants", "Motor model"],
-      [
-        "Status",
-        "Health",
-        "Estimates",
-        "Raw samples",
-        "Commands",
-        "Position table window",
-        "Profile/capture",
-      ],
+  test("the tabs and groups of the table's outline, in order", () => {
+    expect(model.tabs.map((t) => [t.name, t.groups.map((g) => g.label)])).toEqual([
+      ["Who it is", ["Who it is"]],
+      ["Now", ["Status", "State", "Estimates", "Every tick", "References", "Chip health", "Bench"]],
+      ["Command", ["Drive", "Position table", "Telemetry stream", "Burst capture", "Bench"]],
+      ["How it talks", ["How it talks"]],
+      ["Settings", ["Travel", "Drive", "Protection", "Motion", "Tuning"]],
+      ["Calibration", ["Motor", "Thermal model", "Position sensor", "Gear", "ADC", "Board facts"]],
+      ["Read profiles", ["Read profiles"]],
+      ["Burst", ["Burst capture"]],
     ]);
   });
 
@@ -79,61 +69,116 @@ describe("buildTable", () => {
     }
   });
 
+  test("the tabs read the table front to back", () => {
+    const addrs = model.tabs.flatMap((t) =>
+      t.groups.flatMap((g) => g.rows.map((r) => r.field.addr)),
+    );
+    expect(addrs).toEqual([...addrs].sort((a, b) => a - b));
+  });
+
+  test("a group's key is unique where two tabs share its label", () => {
+    const groups = model.tabs.flatMap((t) => t.groups);
+    expect(new Set(groups.map((g) => g.key)).size).toBe(groups.length);
+    expect(groups.filter((g) => g.label === "Drive").map((g) => g.key)).toEqual([
+      "Command / Drive",
+      "Settings / Drive",
+    ]);
+  });
+
   test("a block whose first field the descriptor lacks fails by name", () => {
     const lacking = fields.filter((f) => f.name !== "theta_hat_q16");
     expect(() => buildTable({ fields: () => lacking })).toThrow("descriptor has no theta_hat_q16");
   });
 
-  test("help only on the five groups the spec allows", () => {
-    const withHelp = model.tabs.flatMap((t) => t.groups.filter((g) => g.help).map((g) => g.label));
-    expect(withHelp).toEqual([
-      "Control loops",
-      "Safety",
-      "Thermal",
-      "Motor model",
-      "Profile/capture",
+  test("the live tabs are the ones the servo changes on its own", () => {
+    expect(model.tabs.filter((t) => t.live).map((t) => t.name)).toEqual([
+      "Now",
+      "Command",
+      "Burst",
     ]);
+  });
+
+  test("help only on the three groups the spec allows", () => {
+    const withHelp = model.tabs.flatMap((t) => t.groups.filter((g) => g.help).map((g) => g.label));
+    expect(withHelp).toEqual(["Protection", "Tuning", "Motor"]);
   });
 
   test("collapsed by default where the spec says so", () => {
     const collapsed = model.tabs.flatMap((t) =>
-      t.groups.filter((g) => !g.expanded).map((g) => g.label),
+      t.groups.filter((g) => !g.expanded).map((g) => g.key),
     );
     expect(collapsed).toEqual([
-      "Identity and bus",
-      "Control loops",
-      "Thermal",
-      "Motor model",
-      "Position table window",
-      "Profile/capture",
+      "Command / Position table",
+      "Settings / Tuning",
+      "Calibration / Motor",
     ]);
   });
 
-  test("settings follow the config blocks", () => {
-    expect(placement("model_number")).toEqual(["Settings", "Identity and bus"]);
-    expect(placement("response_deadline_us")).toEqual(["Settings", "Identity and bus"]);
-    expect(placement("pos_max_soft_counts")).toEqual(["Settings", "Motion limits"]);
-    expect(placement("i_kp_q88")).toEqual(["Settings", "Control loops"]);
-    expect(placement("j_ff_q88")).toEqual(["Settings", "Control loops"]);
-    expect(placement("speed_ceiling_cps")).toEqual(["Settings", "Control loops"]);
-    expect(placement("velocity_limit_cps")).toEqual(["Settings", "Control loops"]);
-    expect(placement("accel_limit_q88")).toEqual(["Settings", "Control loops"]);
-    expect(placement("l1_q016")).toEqual(["Settings", "Control loops"]);
-    expect(placement("pot_steady_counts_per_a")).toEqual(["Settings", "Control loops"]);
-    expect(placement("pot_fast_counts_per_a")).toEqual(["Settings", "Control loops"]);
-    expect(rowOf("pot_steady_counts_per_a").editable).toBe(true);
-    expect(rowOf("pot_fast_counts_per_a").editable).toBe(true);
-    expect(placement("pos_error_time_ticks")).toEqual(["Settings", "Safety"]);
-    expect(placement("current_limit_counts")).toEqual(["Settings", "Safety"]);
-    expect(placement("thermal_tau_s")).toEqual(["Settings", "Safety"]);
-    expect(placement("openloop_zero_brake")).toEqual(["Settings", "Safety"]);
-    expect(placement("pos_error_counts")).toEqual(["Settings", "Safety"]);
-    expect(placement("sensor_bad_count")).toEqual(["Settings", "Safety"]);
-    expect(placement("cutoff_cc")).toEqual(["Settings", "Thermal"]);
-    expect(placement("thermal_tau2_s")).toEqual(["Settings", "Thermal"]);
+  test("who it is: the identity block", () => {
+    const [group] = model.tabs[0]?.groups ?? [];
+    expect(group?.rows.map((r) => r.field.name)).toEqual([
+      "model_number",
+      "firmware_version",
+      "capability_flags",
+      "hardware_revision",
+      "tel_row_bytes_max",
+      "tel_chunks_max",
+    ]);
+    for (const row of group?.rows ?? []) expect(row.editable).toBe(false);
   });
 
-  test("id and baud are read-only with links; the deadline is editable", () => {
+  test("now: the telemetry blocks", () => {
+    expect(placement("fault_flags")).toEqual(["Now", "Status"]);
+    expect(placement("trim_steps")).toEqual(["Now", "Status"]);
+    expect(placement("framing_drop_count")).toEqual(["Now", "Status"]);
+    expect(placement("mode_active")).toEqual(["Now", "State"]);
+    expect(placement("fault_code")).toEqual(["Now", "State"]);
+    expect(placement("limit_flags")).toEqual(["Now", "State"]);
+    expect(rowOf("limit_flags").editable).toBe(false);
+    expect(placement("theta_hat_q16")).toEqual(["Now", "Estimates"]);
+    expect(placement("vbus_counts")).toEqual(["Now", "Estimates"]);
+    expect(placement("t_ntc_cc")).toEqual(["Now", "Estimates"]);
+    expect(placement("therm_flags")).toEqual(["Now", "Estimates"]);
+    expect(placement("r_hat_q12")).toEqual(["Now", "Estimates"]);
+    expect(placement("pos")).toEqual(["Now", "Every tick"]);
+    expect(placement("sample_tick")).toEqual(["Now", "Every tick"]);
+    expect(rowOf("pos").editable).toBe(false);
+    expect(placement("current_bias_counts")).toEqual(["Now", "References"]);
+    expect(placement("vref_raw")).toEqual(["Now", "References"]);
+    expect(placement("window_floor_q15")).toEqual(["Now", "References"]);
+    expect(placement("window_v_floor_q15")).toEqual(["Now", "References"]);
+    expect(rowOf("window_floor_q15")).toMatchObject({ label: "Window floor", editable: false });
+    expect(rowOf("window_floor_q15").hint).toBeUndefined();
+    expect(placement("tick_load_mean_q15")).toEqual(["Now", "Chip health"]);
+    expect(placement("write_late_count")).toEqual(["Now", "Chip health"]);
+    expect(placement("stack_free_min")).toEqual(["Now", "Chip health"]);
+    expect(rowOf("tick_load_mean_q15").editable).toBe(false);
+    expect(rowOf("tel_drop_count").editable).toBe(true);
+    expect(rowOf("write_late_count").editable).toBe(true);
+    expect(placement("bench_omega_ref_q16")).toEqual(["Now", "Bench"]);
+  });
+
+  test("command: the control blocks", () => {
+    expect(placement("torque_enable")).toEqual(["Command", "Drive"]);
+    expect(placement("goal_position")).toEqual(["Command", "Drive"]);
+    expect(placement("bus_deadman_ticks")).toEqual(["Command", "Drive"]);
+    expect(rowOf("goal_position").editable).toBe(true);
+    expect(placement("pos_lut_cmd")).toEqual(["Command", "Position table"]);
+    expect(placement("pos_lut_state")).toEqual(["Command", "Position table"]);
+    expect(rowOf("pos_lut_cmd").editable).toBe(true);
+    expect(rowOf("pos_lut_points")).toMatchObject({ blob: true, editable: true });
+    expect(rowOf("pos_lut_state").editable).toBe(false);
+    expect(placement("tel_chunk0_addr")).toEqual(["Command", "Telemetry stream"]);
+    expect(placement("tel_count")).toEqual(["Command", "Telemetry stream"]);
+    expect(rowOf("tel_count").editable).toBe(true);
+    expect(placement("burst_chans")).toEqual(["Command", "Burst capture"]);
+    expect(placement("bench_lamp_ticks")).toEqual(["Command", "Bench"]);
+    expect(placement("bench_inject_half_periods")).toEqual(["Command", "Bench"]);
+  });
+
+  test("how it talks: id and baud are read-only with links; the deadline is editable", () => {
+    expect(placement("id")).toEqual(["How it talks", "How it talks"]);
+    expect(placement("response_deadline_us")).toEqual(["How it talks", "How it talks"]);
     expect(rowOf("id")).toMatchObject({ editable: false, link: "servo" });
     expect(rowOf("baud_rate_idx")).toMatchObject({ editable: false, link: "connection" });
     expect(rowOf("response_deadline_us")).toMatchObject({ editable: true });
@@ -142,82 +187,70 @@ describe("buildTable", () => {
     expect(rowOf("model_number").link).toBeUndefined();
   });
 
-  test("calibration is the five host-facing rows, read-only with a servo link", () => {
-    const [group] = model.tabs[1]?.groups ?? [];
-    expect(group?.rows.map((r) => r.field.name)).toEqual([
+  test("settings: travel, drive, protection, motion and tuning", () => {
+    expect(placement("pos_min_phys_counts")).toEqual(["Settings", "Travel"]);
+    expect(placement("pos_max_soft_counts")).toEqual(["Settings", "Travel"]);
+    expect(placement("drive_polarity")).toEqual(["Settings", "Drive"]);
+    expect(placement("openloop_zero_brake")).toEqual(["Settings", "Drive"]);
+    expect(placement("current_limit_counts")).toEqual(["Settings", "Protection"]);
+    expect(placement("collision_trip_counts")).toEqual(["Settings", "Protection"]);
+    expect(placement("rail_fold_q8")).toEqual(["Settings", "Protection"]);
+    expect(placement("pos_error_time_ticks")).toEqual(["Settings", "Protection"]);
+    expect(placement("sensor_bad_count")).toEqual(["Settings", "Protection"]);
+    expect(placement("cutoff_cc")).toEqual(["Settings", "Protection"]);
+    expect(placement("thermal_tau2_s")).toEqual(["Settings", "Protection"]);
+    expect(placement("speed_ceiling_cps")).toEqual(["Settings", "Motion"]);
+    expect(placement("accel_limit_q88")).toEqual(["Settings", "Motion"]);
+    expect(placement("pos_deadband_counts")).toEqual(["Settings", "Motion"]);
+    expect(placement("p_kp_q88")).toEqual(["Settings", "Tuning"]);
+    expect(placement("j_ff_q88")).toEqual(["Settings", "Tuning"]);
+    expect(placement("duty_max_q15")).toEqual(["Settings", "Tuning"]);
+    expect(placement("l1_q016")).toEqual(["Settings", "Tuning"]);
+    expect(placement("pot_fast_counts_per_a")).toEqual(["Settings", "Tuning"]);
+    expect(rowOf("pot_steady_counts_per_a").editable).toBe(true);
+    expect(rowOf("pot_fast_counts_per_a").editable).toBe(true);
+  });
+
+  test("calibration: the position sensor and gear ratio link to the servo page", () => {
+    const linked = model.tabs[5]?.groups.flatMap((g) => g.rows.filter((r) => r.link === "servo"));
+    expect(linked?.map((r) => r.field.name)).toEqual([
       "raw_min",
       "raw_max",
       "angle_min_cdeg",
       "angle_max_cdeg",
       "gear_ratio_centi",
     ]);
-    for (const row of group?.rows ?? []) {
-      expect(row.editable).toBe(false);
-      expect(row.link).toBe("servo");
-    }
+    for (const row of linked ?? []) expect(row.editable).toBe(false);
+    expect(placement("gear_ratio_centi")).toEqual(["Calibration", "Gear"]);
+    expect(placement("gear_class")).toEqual(["Calibration", "Gear"]);
+    expect(rowOf("gear_class").editable).toBe(true);
   });
 
-  test("board facts and the motor model", () => {
-    expect(placement("shunt_r_mohm")).toEqual(["Board", "Board constants"]);
-    expect(placement("v_window_min_ticks")).toEqual(["Board", "Board constants"]);
-    expect(placement("ntc_beta")).toEqual(["Board", "Board constants"]);
-    expect(placement("th_rise_q016")).toEqual(["Board", "Board constants"]);
-    expect(placement("vmotor_bias_nom_counts")).toEqual(["Board", "Board constants"]);
-    expect(rowOf("shunt_r_mohm").editable).toBe(false);
-    expect(rowOf("vdd_mv").editable).toBe(true);
-    expect(placement("r_q12")).toEqual(["Board", "Motor model"]);
-    expect(placement("r_brush_q12")).toEqual(["Board", "Motor model"]);
-    expect(placement("brush_cps")).toEqual(["Board", "Motor model"]);
-    expect(placement("g_window_q016")).toEqual(["Board", "Motor model"]);
-    expect(placement("ke_uvs_per_rad")).toEqual(["Board", "Motor model"]);
-    expect(placement("ke_vpc_q412")).toEqual(["Board", "Motor model"]);
+  test("calibration: the motor, the thermal model, the ADC and the board facts", () => {
+    expect(placement("r_q12")).toEqual(["Calibration", "Motor"]);
+    expect(placement("ke_vpc_q412")).toEqual(["Calibration", "Motor"]);
+    expect(placement("g_window_q016")).toEqual(["Calibration", "Motor"]);
     expect(rowOf("r_brush_q12").editable).toBe(true);
-    expect(rowOf("brush_cps").editable).toBe(true);
     expect(rowOf("g_window_q016").editable).toBe(true);
+    expect(placement("th_rise_q016")).toEqual(["Calibration", "Thermal model"]);
+    expect(placement("ntc_k2_q24")).toEqual(["Calibration", "Thermal model"]);
+    expect(placement("adc_wide_mid_q4")).toEqual(["Calibration", "ADC"]);
+    expect(placement("ntc_site")).toEqual(["Calibration", "Board facts"]);
+    expect(placement("ntc_beta")).toEqual(["Calibration", "Board facts"]);
+    expect(placement("shunt_r_mohm")).toEqual(["Calibration", "Board facts"]);
+    expect(placement("vmotor_bias_nom_counts")).toEqual(["Calibration", "Board facts"]);
+    expect(placement("v_window_min_ticks")).toEqual(["Calibration", "Board facts"]);
+    expect(placement("shunt_settle_q4")).toEqual(["Calibration", "Board facts"]);
+    const board = model.tabs[5]?.groups.find((g) => g.label === "Board facts");
+    for (const row of board?.rows ?? []) expect(row.editable).toBe(false);
+    expect(rowOf("vdd_mv").editable).toBe(false);
   });
 
-  test("live values follow the telemetry, control, profile and burst blocks", () => {
-    expect(placement("fault_flags")).toEqual(["Live values", "Status"]);
-    expect(placement("trim_steps")).toEqual(["Live values", "Status"]);
-    expect(placement("framing_drop_count")).toEqual(["Live values", "Status"]);
-    expect(placement("fault_code")).toEqual(["Live values", "Status"]);
-    expect(placement("limit_flags")).toEqual(["Live values", "Status"]);
-    expect(rowOf("limit_flags").editable).toBe(false);
-    expect(placement("window_floor_q15")).toEqual(["Live values", "Status"]);
-    expect(rowOf("window_floor_q15")).toMatchObject({ label: "Window floor", editable: false });
-    expect(rowOf("window_floor_q15").hint).toBeUndefined();
-    expect(placement("theta_hat_q16")).toEqual(["Live values", "Estimates"]);
-    expect(placement("sample_tick")).toEqual(["Live values", "Raw samples"]);
-    expect(placement("vbus_counts")).toEqual(["Live values", "Estimates"]);
-    expect(placement("pos")).toEqual(["Live values", "Raw samples"]);
-    expect(placement("vmotor_bias_counts")).toEqual(["Live values", "Raw samples"]);
-    expect(placement("vref_raw")).toEqual(["Live values", "Raw samples"]);
-    expect(placement("tel_chunk0_addr")).toEqual(["Live values", "Commands"]);
-    expect(placement("tel_count")).toEqual(["Live values", "Commands"]);
-    expect(rowOf("tel_count").editable).toBe(true);
-    expect(placement("tick_load_mean_q15")).toEqual(["Live values", "Health"]);
-    expect(placement("write_late_count")).toEqual(["Live values", "Health"]);
-    expect(placement("stack_free_min")).toEqual(["Live values", "Health"]);
-    expect(placement("window_v_floor_q15")).toEqual(["Live values", "Health"]);
-    expect(placement("t_ntc_cc")).toEqual(["Live values", "Health"]);
-    expect(placement("therm_flags")).toEqual(["Live values", "Health"]);
-    expect(rowOf("tick_load_mean_q15").editable).toBe(false);
-    expect(rowOf("tel_drop_count").editable).toBe(true);
-    expect(rowOf("write_late_count").editable).toBe(true);
-    expect(placement("torque_enable")).toEqual(["Live values", "Commands"]);
-    expect(placement("goal_position")).toEqual(["Live values", "Commands"]);
-    expect(placement("burst_chans")).toEqual(["Live values", "Commands"]);
-    expect(placement("pos_lut_cmd")).toEqual(["Live values", "Position table window"]);
-    expect(placement("pos_lut_state")).toEqual(["Live values", "Position table window"]);
-    expect(rowOf("pos_lut_cmd").editable).toBe(true);
-    expect(rowOf("pos_lut_points")).toMatchObject({ blob: true, editable: true });
-    expect(rowOf("pos_lut_state").editable).toBe(false);
-    expect(placement("profile_words")).toEqual(["Live values", "Profile/capture"]);
-    expect(placement("burst_page_echo")).toEqual(["Live values", "Profile/capture"]);
-    expect(placement("burst_frame_len")).toEqual(["Live values", "Profile/capture"]);
-    expect(rowOf("goal_position").editable).toBe(true);
-    expect(rowOf("pos").editable).toBe(false);
+  test("read profiles and the burst page", () => {
+    expect(placement("profile_words")).toEqual(["Read profiles", "Read profiles"]);
     expect(rowOf("profile_words")).toMatchObject({ blob: true, editable: true });
+    expect(placement("burst_page_echo")).toEqual(["Burst", "Burst capture"]);
+    expect(placement("burst_frame_len")).toEqual(["Burst", "Burst capture"]);
     expect(rowOf("burst_samples")).toMatchObject({ blob: true, editable: false });
   });
 
@@ -302,8 +335,8 @@ describe("search", () => {
     expect(index[0]).toEqual({
       label: "Model number",
       name: "model_number",
-      tab: "Settings",
-      group: "Identity and bus",
+      tab: "Who it is",
+      group: "Who it is",
       addr: 0,
     });
     const goalAt = index.findIndex((e) => e.name === "goal_position");
@@ -314,19 +347,19 @@ describe("search", () => {
   test("matches label and register name case-insensitively", () => {
     expect(matchRows(index, "GOAL").map((e) => e.name)).toEqual([
       "goal_duty",
-      "goal_position",
-      "goal_velocity",
       "goal_current",
+      "goal_velocity",
+      "goal_position",
     ]);
     expect(matchRows(index, "shunt r").map((e) => e.name)).toEqual(["shunt_r_mohm"]);
     expect(matchRows(index, "  stall omega ").map((e) => e.name)).toEqual(["stall_omega_max_cps"]);
   });
 
   test("matches an exact hex address", () => {
-    expect(matchRows(index, "0x020").map((e) => e.name)).toEqual(["pos_min_phys_counts"]);
-    expect(matchRows(index, "020").map((e) => e.name)).toEqual(["pos_min_phys_counts"]);
-    expect(matchRows(index, "0X188").map((e) => e.name)).toEqual(["goal_position"]);
-    expect(matchRows(index, "0x20")).toEqual([]);
+    expect(matchRows(index, "0x160").map((e) => e.name)).toEqual(["pos_min_phys_counts"]);
+    expect(matchRows(index, "160").map((e) => e.name)).toEqual(["pos_min_phys_counts"]);
+    expect(matchRows(index, "0X0DC").map((e) => e.name)).toEqual(["goal_position"]);
+    expect(matchRows(index, "0x16")).toEqual([]);
   });
 
   test("empty query and a hit cap", () => {

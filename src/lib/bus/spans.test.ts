@@ -1,6 +1,6 @@
 import type { Field, Value } from "@openservocore/client";
 import { expect, test } from "vitest";
-import descriptor from "../../../../open-servo-core/descriptors/osc-servo/0.1.json";
+import descriptor from "../../../../open-servo-core/descriptors/osc-servo/0.2.json";
 import {
   CONSTANT_REGISTERS,
   constantsFrom,
@@ -27,11 +27,11 @@ import {
 const fields = descriptor.fields as Field[];
 
 test("the live span is one read from pos through vmotor_bias_counts", () => {
-  expect(span(fields, LIVE_REGISTERS)).toEqual({ addr: 566, count: 58 });
+  expect(span(fields, LIVE_REGISTERS)).toEqual({ addr: 94, count: 34 });
 });
 
-test("the constants span is one read from raw_min through gear_class", () => {
-  expect(span(fields, CONSTANT_REGISTERS)).toEqual({ addr: 164, count: 47 });
+test("the constants span is one read from raw_min through vmotor_bias_nom_counts", () => {
+  expect(span(fields, CONSTANT_REGISTERS)).toEqual({ addr: 484, count: 62 });
 });
 
 test("plan fails loudly on a descriptor missing a register", () => {
@@ -95,7 +95,7 @@ test("planSpans rejects a register the descriptor does not carry", () => {
   expect(() => planSpans(sample, ["nope"])).toThrow("descriptor has no nope");
 });
 
-test("the 0.1 sample span is goal_duty through omega_hat_q16 in one read", () => {
+test("the sample span is mode_active through goal_position in one read", () => {
   expect(
     planSpans(fields, [
       "goal_duty",
@@ -112,7 +112,7 @@ test("the 0.1 sample span is goal_duty through omega_hat_q16 in one read", () =>
       "vbus_raw",
       "ntc_raw",
     ]),
-  ).toEqual([{ addr: 390, count: 218 }]);
+  ).toEqual([{ addr: 48, count: 176 }]);
 });
 
 /** A descriptor codec over `sample`, plain numbers only. */
@@ -239,7 +239,7 @@ test("the live, health and constants layouts decode from a whole-table image", (
 
 test("the fleet card reads the live sensors, the health block and the stored state as one span", () => {
   expect(planSpans(fields, [...LIVE_REGISTERS, ...HEALTH_REGISTERS, ...STORE_REGISTERS])).toEqual([
-    { addr: 512, count: 112 },
+    { addr: 16, count: 112 },
   ]);
 });
 

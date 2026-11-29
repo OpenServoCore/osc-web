@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import fixture from "../../tests/fixtures/stall-24mhz.json";
+import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   accelDegPerS2,
   ADC_FULL_SCALE,
@@ -24,10 +25,7 @@ import {
   type Sense,
 } from "./units";
 
-// The recording predates the published bias divider: 0 reads as no divider.
-const sense = senseFromTable(
-  readFrom({ ...fixture.meta.sense, vmotor_bias_top_ohm: 0, vmotor_bias_bot_ohm: 0 }),
-);
+const sense = senseFromTable(readFrom(stallSenseRegisters()));
 const { track, converted } = fixture;
 const bias = fixture.meta.current_bias_counts;
 

@@ -70,10 +70,10 @@ export interface Biases {
 export function senseFromTable(read: ReadRegister): Sense {
   return {
     shuntMohm: read("shunt_r_mohm"),
-    gainMilli: read("gain_milli"),
+    gainMilli: read("shunt_gain_milli"),
     vddMv: read("vdd_mv"),
-    vmotorDivTop: read("vmotor_div_top"),
-    vmotorDivBot: read("vmotor_div_bot"),
+    vmotorDivTop: read("vmotor_div_top_ohm"),
+    vmotorDivBot: read("vmotor_div_bot_ohm"),
     vbusDivTopOhm: read("vbus_div_top_ohm"),
     vbusDivBotOhm: read("vbus_div_bot_ohm"),
     ntcPullupOhm: read("ntc_pullup_ohm"),

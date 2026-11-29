@@ -33,7 +33,7 @@ import {
 const FLAG_LAST = 1;
 /** `tick_flags` bit 0: the shunt read this tick's window. */
 const TICK_FLAG_I_VALID = 1;
-/** theta_hat_q16 and omega_hat_cps carry 16 fraction bits. */
+/** theta_hat_q16 and omega_hat_q16 carry 16 fraction bits. */
 const Q16 = 2 ** 16;
 
 export type Family = "position" | "electrical";
@@ -59,7 +59,7 @@ export const FIELDS = [
   { key: "tick_flags", label: "Tick flags", family: "electrical", estimate: false },
   { key: "sample_tick", label: "Sample tick", family: "electrical", estimate: false },
   { key: "theta_hat_q16", label: "Position estimate", family: "position", estimate: true },
-  { key: "omega_hat_cps", label: "Velocity estimate", family: "position", estimate: true },
+  { key: "omega_hat_q16", label: "Velocity estimate", family: "position", estimate: true },
   { key: "tau_d_counts", label: "Disturbance", family: "electrical", estimate: true },
   { key: "i_lim_counts", label: "Current ceiling", family: "electrical", estimate: true },
   { key: "t_winding_cc", label: "Winding temp", family: "electrical", estimate: true },
@@ -326,7 +326,7 @@ function realUnit(
       return raw
         ? unit(Q16_COUNTS, (c) => c / Q16)
         : unit(DISPLAY.position, (c) => positionDeg(c / Q16, cal));
-    case "omega_hat_cps":
+    case "omega_hat_q16":
       return raw
         ? unit(COUNTS_PER_S, (c) => c / Q16)
         : unit(DISPLAY.velocity, (c) => velocityDegPerS(c / Q16, cal));

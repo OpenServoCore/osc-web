@@ -95,7 +95,7 @@ test("planSpans rejects a register the descriptor does not carry", () => {
   expect(() => planSpans(sample, ["nope"])).toThrow("descriptor has no nope");
 });
 
-test("the 0.1 sample span is goal_duty through omega_hat_cps in one read", () => {
+test("the 0.1 sample span is goal_duty through omega_hat_q16 in one read", () => {
   expect(
     planSpans(fields, [
       "goal_duty",
@@ -103,7 +103,7 @@ test("the 0.1 sample span is goal_duty through omega_hat_cps in one read", () =>
       "goal_velocity",
       "goal_current",
       "mode_active",
-      "omega_hat_cps",
+      "omega_hat_q16",
       "duty_ticks",
       "pos",
       "current_raw",
@@ -185,7 +185,7 @@ test("the live, health and constants layouts decode from a whole-table image", (
   put("gear_ratio_centi", 100);
   put("gear_class", 2);
   put("shunt_r_mohm", 10);
-  put("gain_milli", 32000);
+  put("shunt_gain_milli", 32000);
   put("vdd_mv", 3300);
   put("ntc_beta", 3950);
   put("pos", 2054);

@@ -170,7 +170,7 @@ describe("buildTable", () => {
     expect(placement("brush_cps")).toEqual(["Board", "Motor model"]);
     expect(placement("g_window_q016")).toEqual(["Board", "Motor model"]);
     expect(placement("ke_uvs_per_rad")).toEqual(["Board", "Motor model"]);
-    expect(placement("ke_vpc_q")).toEqual(["Board", "Motor model"]);
+    expect(placement("ke_vpc_q412")).toEqual(["Board", "Motor model"]);
     expect(rowOf("r_brush_q12").editable).toBe(true);
     expect(rowOf("brush_cps").editable).toBe(true);
     expect(rowOf("g_window_q016").editable).toBe(true);
@@ -192,7 +192,7 @@ describe("buildTable", () => {
     expect(placement("pos")).toEqual(["Live values", "Raw samples"]);
     expect(placement("vmotor_bias_counts")).toEqual(["Live values", "Raw samples"]);
     expect(placement("vref_raw")).toEqual(["Live values", "Raw samples"]);
-    expect(placement("chunk0_addr")).toEqual(["Live values", "Commands"]);
+    expect(placement("tel_chunk0_addr")).toEqual(["Live values", "Commands"]);
     expect(placement("tel_count")).toEqual(["Live values", "Commands"]);
     expect(rowOf("tel_count").editable).toBe(true);
     expect(placement("tick_load_mean_q15")).toEqual(["Live values", "Health"]);
@@ -206,19 +206,19 @@ describe("buildTable", () => {
     expect(rowOf("write_late_count").editable).toBe(true);
     expect(placement("torque_enable")).toEqual(["Live values", "Commands"]);
     expect(placement("goal_position")).toEqual(["Live values", "Commands"]);
-    expect(placement("chans")).toEqual(["Live values", "Commands"]);
+    expect(placement("burst_chans")).toEqual(["Live values", "Commands"]);
     expect(placement("pos_lut_cmd")).toEqual(["Live values", "Position table window"]);
     expect(placement("pos_lut_state")).toEqual(["Live values", "Position table window"]);
     expect(rowOf("pos_lut_cmd").editable).toBe(true);
     expect(rowOf("pos_lut_points")).toMatchObject({ blob: true, editable: true });
     expect(rowOf("pos_lut_state").editable).toBe(false);
-    expect(placement("words")).toEqual(["Live values", "Profile/capture"]);
-    expect(placement("page_echo")).toEqual(["Live values", "Profile/capture"]);
-    expect(placement("frame_len")).toEqual(["Live values", "Profile/capture"]);
+    expect(placement("profile_words")).toEqual(["Live values", "Profile/capture"]);
+    expect(placement("burst_page_echo")).toEqual(["Live values", "Profile/capture"]);
+    expect(placement("burst_frame_len")).toEqual(["Live values", "Profile/capture"]);
     expect(rowOf("goal_position").editable).toBe(true);
     expect(rowOf("pos").editable).toBe(false);
-    expect(rowOf("words")).toMatchObject({ blob: true, editable: true });
-    expect(rowOf("samples")).toMatchObject({ blob: true, editable: false });
+    expect(rowOf("profile_words")).toMatchObject({ blob: true, editable: true });
+    expect(rowOf("burst_samples")).toMatchObject({ blob: true, editable: false });
   });
 
   test("rows carry the field kind", () => {
@@ -247,6 +247,9 @@ describe("labelParts", () => {
       hint: "µs",
     });
     expect(labelParts("ke_uvs_per_rad")).toEqual({ label: "Ke", hint: "µV.s/rad" });
+    expect(labelParts("recip_ke_q610")).toEqual({ label: "Recip ke", hint: "Q6.10" });
+    expect(labelParts("ke_vpc_q412")).toEqual({ label: "Ke vpc", hint: "Q4.12" });
+    expect(labelParts("omega_hat_q16")).toEqual({ label: "Omega hat", hint: "Q16" });
     expect(labelParts("pot_steady_counts_per_a")).toEqual({
       label: "Pot steady",
       hint: "counts/A",
@@ -348,7 +351,7 @@ test("editValues keeps every decoded register under its own kind", () => {
       ["trim_steps", { kind: "int", value: -3 }],
       ["torque_enable", { kind: "bool", value: true }],
       ["mode", { kind: "enum", value: 2 }],
-      ["words", { kind: "bytes", value: blob }],
+      ["profile_words", { kind: "bytes", value: blob }],
     ]),
   );
   expect([...values]).toEqual([
@@ -356,7 +359,7 @@ test("editValues keeps every decoded register under its own kind", () => {
     ["trim_steps", -3],
     ["torque_enable", true],
     ["mode", 2],
-    ["words", blob],
+    ["profile_words", blob],
   ]);
 });
 

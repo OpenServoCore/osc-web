@@ -92,6 +92,8 @@ test("the choice survives a reload for that servo, and a second sim servo keeps 
   await choose(card, "Policy", "mg90-d-record rev 1");
   await expect(identify).toBeEnabled();
   await expect(card).toContainText("The horn moves stop to stop.");
+  // The select shows a choice once its write has landed.
+  await expect(card.getByRole("combobox", { name: "Policy" })).toHaveText("mg90-d-record rev 1");
   expect(await readStored(page, `${UID_1}/setup.json`)).toMatchObject({
     profile: { key: "vorpal-mg90", revision: 3 },
     policy: { key: "mg90-d-record", revision: 1 },

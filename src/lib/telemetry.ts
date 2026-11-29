@@ -13,7 +13,7 @@ import {
 
 /** The nominal rate of the bus manager's fast class, which the header prints. */
 export const POLL_HZ = 10;
-/** omega_hat_cps is csQ16, (counts/s) x 2^16 (firmware regions/telemetry.rs). */
+/** omega_hat_q16 is csQ16, (counts/s) x 2^16 (firmware regions/telemetry.rs). */
 const Q16 = 2 ** 16;
 
 /**
@@ -58,7 +58,7 @@ export const SAMPLE_REGISTERS: readonly string[] = [
   "goal_velocity",
   "goal_current",
   "mode_active",
-  "omega_hat_cps",
+  "omega_hat_q16",
   "duty_ticks",
   "pos_lut_state",
   "pos",
@@ -97,7 +97,7 @@ export function decodeSample(read: ReadRegister, t: number): Sample {
     goalDuty: read("goal_duty"),
     dutyTicks: read("duty_ticks"),
     modeActive: read("mode_active"),
-    velocity: read("omega_hat_cps") / Q16,
+    velocity: read("omega_hat_q16") / Q16,
     current: read("current_raw"),
     vbus: read("vbus_raw"),
     vdiff: read("vdiff_counts"),

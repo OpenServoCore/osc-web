@@ -92,7 +92,7 @@ test("presets and ticked fields drive the chunks, the burst and the CSV header",
   expect(samples).toBeLessThanOrEqual(40);
   const lines = await downloadCsv(page);
   expect(lines[0]).toBe(
-    "sample,valid,duty_ticks (%),current_trough (mA),i_tick_counts (mA),vdiff_counts (V),omega_hat_cps (deg/s)",
+    "sample,valid,duty_ticks (%),current_trough (mA),i_tick_counts (mA),vdiff_counts (V),omega_hat_q16 (deg/s)",
   );
   expect(lines.length - 1).toBe(samples);
   expect(lines[1]).toMatch(/^0,[01],-?\d+\.\d,-?\d+,-?\d+,-?\d+\.\d\d,-?\d+$/);

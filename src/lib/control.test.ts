@@ -1,7 +1,7 @@
 import type { Field } from "@openservocore/client";
 import { expect, test } from "vitest";
 import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.1.json";
-import fixture from "../../tests/fixtures/stall-24mhz.json";
+import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   clampGoal,
   CONTROL_REGISTERS,
@@ -32,9 +32,8 @@ import { ADC_MAX_COUNT, ampsPerCount, senseFromTable, type Calibration } from ".
 
 const fields = descriptor.fields as Field[];
 
-// The recording predates the published bias divider: 0 reads as no divider.
 const sense = senseFromTable((name) => {
-  const v = { ...fixture.meta.sense, vmotor_bias_top_ohm: 0, vmotor_bias_bot_ohm: 0 }[name];
+  const v = stallSenseRegisters()[name];
   if (v === undefined) throw new Error(`fixture carries no ${name}`);
   return v;
 });

@@ -115,10 +115,15 @@ const TABS: readonly TabSpec[] = [
       { label: "Raw samples", blocks: ["pos", "current_bias_counts"] },
       {
         label: "Commands",
-        blocks: ["torque_enable", "stat_flash_ticks", "duty_q15", "chunk0_addr"],
+        blocks: ["torque_enable", "bench_lamp_ticks", "burst_duty_q15", "tel_chunk0_addr"],
       },
       { label: "Position table window", collapsed: true, blocks: ["pos_lut_page"] },
-      { label: "Profile/capture", help: true, collapsed: true, blocks: ["words", "page_echo"] },
+      {
+        label: "Profile/capture",
+        help: true,
+        collapsed: true,
+        blocks: ["profile_words", "burst_page_echo"],
+      },
     ],
   },
 ];
@@ -147,12 +152,12 @@ const UNITS: ReadonlyMap<string, string> = new Map([
   ["raw", "raw counts"],
   ["q88", "Q8.8"],
   ["q412", "Q4.12"],
+  ["q610", "Q6.10"],
   ["q15", "Q15"],
   ["q016", "Q0.16"],
   ["q12", "Q4.12"],
   ["q313", "Q3.13"],
   ["q16", "Q16"],
-  ["q", "fixed point"],
 ]);
 
 /** Registers read as text; the text carries any unit, so the name's suffix hint is dropped. */

@@ -2,7 +2,7 @@ import { Descriptor, initSync, telColumns, type TelChunk } from "@openservocore/
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import descriptorJson from "../../../open-servo-core/descriptors/osc-servo/0.1.json";
-import fixture from "../../tests/fixtures/stall-24mhz.json";
+import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   coverFields,
   decodeBurst,
@@ -79,8 +79,8 @@ test("the presets are the protocol's common rows", () => {
 
 test("an estimate rides in the second chunk behind the tick block", () => {
   const pos = layout.get("pos");
-  const omega = layout.get("omega_hat_cps");
-  expect(chunksOf(["omega_hat_cps", "pos"])).toEqual([
+  const omega = layout.get("omega_hat_q16");
+  expect(chunksOf(["omega_hat_q16", "pos"])).toEqual([
     { addr: pos?.addr, len: 2 },
     { addr: omega?.addr, len: 4 },
   ]);
@@ -140,10 +140,10 @@ test("a row decodes at the descriptor's offsets, signed where the table is", () 
 
 test("the second chunk's fields follow the first's in the row", () => {
   const rows = decode(
-    ["pos", "omega_hat_cps"],
+    ["pos", "omega_hat_q16"],
     [frame(0, true, 0, [[...u16(2048), ...u32(-3 * 65536)]])],
   );
-  expect(rows[0]?.values).toEqual({ pos: 2048, omega_hat_cps: -3 * 65536 });
+  expect(rows[0]?.values).toEqual({ pos: 2048, omega_hat_q16: -3 * 65536 });
   expect(rows[0]?.valid).toBeUndefined();
 });
 
@@ -232,9 +232,7 @@ function readFrom(table: Record<string, number>) {
 }
 
 const config: StreamConfig = {
-  sense: senseFromTable(
-    readFrom({ ...fixture.meta.sense, vmotor_bias_top_ohm: 0, vmotor_bias_bot_ohm: 0 }),
-  ),
+  sense: senseFromTable(readFrom(stallSenseRegisters())),
   cal: calibrationFromTable(
     readFrom({
       raw_min: 500,
@@ -295,7 +293,7 @@ test("duty is signed PWM compare counts, a percent of pwm_period_ticks", () => {
 });
 
 test("the estimates scale out of Q16 into degrees, or counts under the raw preference", () => {
-  const names = [{ name: "theta_hat_q16" }, { name: "omega_hat_cps" }];
+  const names = [{ name: "theta_hat_q16" }, { name: "omega_hat_q16" }];
   const [theta, omega] = unitsFor(names, config, false);
   expect(theta).toMatchObject({ unit: "deg" });
   expect(theta?.convert(2000 * 65536)).toBeCloseTo(90);

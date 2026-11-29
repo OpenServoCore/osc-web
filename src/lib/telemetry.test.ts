@@ -26,7 +26,7 @@ test("registersOf lists what a binder reads, in order", () => {
   expect(registersOf((read) => [read("x"), read("y")])).toEqual(["x", "y"]);
 });
 
-test("decodeSample scales omega_hat_cps out of Q16 and keeps the rest in counts", () => {
+test("decodeSample scales omega_hat_q16 out of Q16 and keeps the rest in counts", () => {
   const span = { addr: 390, count: 224 };
   const bytes = new Uint8Array(span.count);
   const view = new DataView(bytes.buffer);
@@ -40,7 +40,7 @@ test("decodeSample scales omega_hat_cps out of Q16 and keeps the rest in counts"
   view.setInt32(at("goal_velocity"), -500, true);
   view.setInt16(at("goal_current"), 250, true);
   view.setUint8(at("mode_active"), 3);
-  view.setInt32(at("omega_hat_cps"), -3 * 65536, true);
+  view.setInt32(at("omega_hat_q16"), -3 * 65536, true);
   view.setInt16(at("duty_ticks"), -900, true);
   view.setUint16(at("pos"), 1234, true);
   view.setUint8(at("pos_lut_state"), 2);
@@ -71,7 +71,7 @@ test("decodeSample scales omega_hat_cps out of Q16 and keeps the rest in counts"
 test("configFrom binds the sense, the calibration, the biases and the PWM period from one reader", () => {
   const values: Record<string, number> = {
     shunt_r_mohm: 10,
-    gain_milli: 32000,
+    shunt_gain_milli: 32000,
     vdd_mv: 3300,
     raw_min: 200,
     raw_max: 3800,

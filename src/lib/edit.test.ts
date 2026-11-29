@@ -23,7 +23,7 @@ const id: Field = {
   variants: [],
 };
 const chans: Field = {
-  name: "chans",
+  name: "burst_chans",
   addr: 410,
   width: 1,
   access: "rw",
@@ -61,7 +61,7 @@ const torque: Field = {
   variants: [],
 };
 const words: Field = {
-  name: "words",
+  name: "profile_words",
   addr: 640,
   width: 4,
   access: "rw",

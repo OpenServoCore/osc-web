@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoSim, openTable, tableRow } from "./helpers";
+import { gotoSim, tableRow } from "./helpers";
 
 async function openLive(page: Page, opts: { debug?: boolean } = {}): Promise<void> {
   await gotoSim(page, [1, 2], opts);
@@ -106,8 +106,10 @@ test("position mode shows the goal in degrees and a goal past the rail stops at 
 }) => {
   await openLive(page);
   await pickMode(page, "Position");
-  // goal_position boots at 0, one count below the calibrated sensor floor.
-  await expect(page.getByLabel("Goal value")).toHaveText("-0.2°");
+  // The app's switch to Position puts the goal at the present position, held
+  // inside the stops; the fake publishes no position estimate, so the goal
+  // reads the lower stop.
+  await expect(page.getByLabel("Goal value")).toHaveText("0.0°");
   await setGoal(page, "100");
   await expect(page.getByLabel("Goal value")).toHaveText("100.0°");
   // The slider's range is the calibrated sensor span, which is also what the
@@ -162,8 +164,13 @@ test("leaving Current zeroes the current goal, so Position runs uncapped", async
 test("a current goal left under Position shows the cap in either unit, and Clear lifts it", async ({
   page,
 }) => {
-  // Another host's write: the table leaves the mode alone.
-  await openTable(page);
+  // Another host's write once the app has the servo in Position: a mode change
+  // resets the goals, so the cap stands only when written after it, and the
+  // table leaves the mode alone.
+  await openLive(page);
+  await expect(page.getByLabel("Goal readout")).toHaveText(/\d°$/);
+  await page.getByRole("link", { name: "Control table" }).click();
+  await expect(page.getByRole("tab", { name: "Settings" })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("tab", { name: "Command" }).click();
   await tableRow(page, "goal_current").getByRole("button", { expanded: false }).click();
   const editor = page.getByRole("dialog");

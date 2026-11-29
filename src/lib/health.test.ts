@@ -18,19 +18,19 @@ test("one raised flag states that fault and drops the all-clear", () => {
   const s = statements({ ...clean, faultFlags: 1 << 2 });
   expect(s).toHaveLength(1);
   expect(s[0]?.level).toBe("fault");
-  expect(s[0]?.text).toContain("Stalled");
+  expect(s[0]?.text).toContain("Stall detected");
 });
 
 test("several raised flags state one sentence each, lowest bit first", () => {
-  const s = statements({ ...clean, faultFlags: (1 << 0) | (1 << 1) | (1 << 5) });
+  const s = statements({ ...clean, faultFlags: (1 << 0) | (1 << 1) | (1 << 7) });
   expect(s.map((x) => x.level)).toEqual(["fault", "fault", "fault"]);
-  expect(s[0]?.text).toContain("Over current");
-  expect(s[1]?.text).toContain("Over temperature");
-  expect(s[2]?.text).toContain("Under voltage");
+  expect(s[0]?.text).toContain("Overcurrent");
+  expect(s[1]?.text).toContain("Overheated");
+  expect(s[2]?.text).toContain("Bus dead-man: no instruction reached the servo");
 });
 
-test("an undefined flag still states its bit", () => {
-  expect(statements({ ...clean, faultFlags: 1 << 7 })[0]?.text).toContain("Unknown fault, bit 7.");
+test("an undefined flag still states its bit: bit 5, no fault watches the supply", () => {
+  expect(statements({ ...clean, faultFlags: 1 << 5 })[0]?.text).toContain("Unknown fault, bit 5.");
 });
 
 test("the config fault names the constant the belt refuses, read from the refused modes", () => {
@@ -57,7 +57,7 @@ test("every fault statement says how to clear it: torque off and on", () => {
     expect(s[0]?.text).toContain("The motor stays off until torque is switched off and on again.");
   }
   expect(statements({ ...clean, faultFlags: 1 << 2 })[0]?.text).toBe(
-    "Stalled: holding current with no movement. The motor stays off until torque is switched off and on again.",
+    "Stall detected: holding current with no movement. The motor stays off until torque is switched off and on again.",
   );
 });
 
@@ -78,16 +78,37 @@ test("the counter lines carry sign and plurals", () => {
   );
 });
 
-const MOVE_GOAL =
-  "Motor is off: a fault is latched. Move the goal away from the stop, then switch torque off and on.";
-const TOGGLE = "Motor is off: a fault is latched. Switch torque off and on to clear it.";
+const MOVE_GOAL = "Move the goal away from the stop, then switch torque off and on.";
+const TOGGLE = "Switch torque off and on to clear it.";
 
 test("a motion fault with the goal at a stop says to move the goal before the ack", () => {
-  expect(latchedLine(1 << 2, true)).toBe(MOVE_GOAL);
-  expect(latchedLine((1 << 3) | (1 << 6), true)).toBe(MOVE_GOAL);
+  expect(latchedLine(1 << 2, true)).toBe(
+    `Motor is off: a fault is latched (stall detected). ${MOVE_GOAL}`,
+  );
+  expect(latchedLine((1 << 3) | (1 << 6), true)).toBe(
+    `Motor is off: faults are latched (position error, closed loop refused). ${MOVE_GOAL}`,
+  );
 });
 
 test("a goal clear of the stops, or the config fault alone, says only to toggle torque", () => {
-  expect(latchedLine(1 << 2, false)).toBe(TOGGLE);
-  expect(latchedLine(1 << 6, true)).toBe(TOGGLE);
+  expect(latchedLine(1 << 3, false)).toBe(
+    `Motor is off: a fault is latched (position error). ${TOGGLE}`,
+  );
+  expect(latchedLine(1 << 6, true)).toBe(
+    `Motor is off: a fault is latched (closed loop refused). ${TOGGLE}`,
+  );
+});
+
+test("several latched faults read as one list, lowest bit first", () => {
+  expect(latchedLine((1 << 0) | (1 << 2) | (1 << 7), false)).toBe(
+    `Motor is off: faults are latched (overcurrent, stall detected, bus dead-man). ${TOGGLE}`,
+  );
+});
+
+test("a fault bit with no name falls back to the unnamed line", () => {
+  expect(latchedLine(1 << 5, false)).toBe(`Motor is off: a fault is latched. ${TOGGLE}`);
+  expect(latchedLine((1 << 3) | (1 << 5), true)).toBe(
+    `Motor is off: a fault is latched. ${MOVE_GOAL}`,
+  );
+  expect(latchedLine(0, false)).toBe(`Motor is off: a fault is latched. ${TOGGLE}`);
 });

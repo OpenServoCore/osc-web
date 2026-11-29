@@ -246,21 +246,45 @@ export interface CardValues {
   store: StoreState;
 }
 
-/** Kernel fault latch bits (firmware kernel/phases/loops/faults.rs), lowest bit first; bit 5 is unassigned. */
-const FAULTS: readonly (string | undefined)[] = [
-  "Overcurrent",
-  "Overheated",
-  "Stall detected",
-  "Position error",
-  "Sensor fault",
+export interface Fault {
+  name: string;
+  /** What latched it, as the Health card says it. */
+  cause: string;
+}
+
+/**
+ * `fault_flags` bits (protocol sec 5.7 fault table, firmware
+ * kernel/phases/loops/faults.rs), lowest bit first; bit 5 is unassigned.
+ */
+export const FAULTS: readonly (Fault | undefined)[] = [
+  { name: "Overcurrent", cause: "the drive pulled more than its current limit." },
+  { name: "Overheated", cause: "the winding estimate reached the cutoff." },
+  { name: "Stall detected", cause: "holding current with no movement." },
+  { name: "Position error", cause: "the servo stayed away from its goal for too long." },
+  { name: "Sensor fault", cause: "the position readings jumped further than a step can." },
   undefined,
-  "Closed loop refused",
-  "Bus dead-man",
+  {
+    name: "Closed loop refused",
+    cause: "Ke, the current cap or the speed ceiling is unset.",
+  },
+  { name: "Bus dead-man", cause: "no instruction reached the servo within its dead-man time." },
 ];
 
+/** Every latched fault's name, lowest bit first; undefined while any set bit has none. */
+export function faultNames(faultFlags: number): string[] | undefined {
+  const names: string[] = [];
+  for (let bit = 0; bit < FAULTS.length; bit++) {
+    if ((faultFlags & (1 << bit)) === 0) continue;
+    const fault = FAULTS[bit];
+    if (fault === undefined) return undefined;
+    names.push(fault.name);
+  }
+  return faultFlags >> FAULTS.length === 0 ? names : undefined;
+}
+
 export function faultText(faultFlags: number): string | undefined {
-  const set = FAULTS.filter(
-    (name, bit): name is string => name !== undefined && (faultFlags & (1 << bit)) !== 0,
+  const set = FAULTS.flatMap((fault, bit) =>
+    fault !== undefined && (faultFlags & (1 << bit)) !== 0 ? [fault.name] : [],
   );
   if (set.length === 0) return faultFlags === 0 ? undefined : `Fault 0x${faultFlags.toString(16)}`;
   return set.join(", ");

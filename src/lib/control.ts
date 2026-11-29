@@ -2,6 +2,7 @@
 // registers, and each goal's range and unit conversion.
 
 import type { Value } from "@openservocore/client";
+import { withUnit } from "./format";
 import type { Sample } from "./telemetry";
 import {
   ADC_MAX_COUNT,
@@ -54,6 +55,14 @@ export const CONTROL_REGISTERS: readonly string[] = [
   "mode",
   ...MODES.map((m) => m.goal),
 ];
+
+/**
+ * What the current goal's cap reads off: `limit_flags` and `i_lim_counts`
+ * sit inside the sample span, so the cap line costs no exchange of its own.
+ */
+export const CAP_REGISTERS: readonly string[] = ["limit_flags", "i_lim_counts"];
+/** `limit_flags` bit 7, GOAL: `goal_current` binds the closed loops' current (protocol sec 5.8). */
+const LIMIT_GOAL = 1 << 7;
 
 /** The soft limits, low then high: an application's travel inside the physical stops. */
 export const SOFT_LIMITS = ["pos_min_soft_counts", "pos_max_soft_counts"] as const;
@@ -193,6 +202,46 @@ export function goalAtStop(goal: number, cal: Calibration, limits: Limits): bool
 
 export function clampGoal(counts: number, range: Range): number {
   return Math.min(range.max, Math.max(range.min, Math.round(counts)));
+}
+
+/**
+ * A mode change as Live writes it, in order. `goal_current` is Current mode's
+ * reference and a cap in Velocity and Position, so leaving Current zeroes it
+ * first; every other goal is read in its own mode only (firmware
+ * kernel/phases/limits.rs).
+ */
+export function modeWrites(
+  from: ModeName | undefined,
+  to: ModeName | undefined,
+  value: number,
+): [string, Value][] {
+  const mode: [string, Value] = ["mode", { kind: "enum", value }];
+  return from === "Current" && to !== "Current"
+    ? [["goal_current", { kind: "int", value: 0 }], mode]
+    : [mode];
+}
+
+/**
+ * The cap the current goal sets in Velocity and Position, in counts, or
+ * undefined while it sets none. `i_lim_counts` stands in for a goal already
+ * written to 0 whose flag the servo has not yet dropped.
+ */
+export function goalCapCounts(
+  mode: ModeName | undefined,
+  goalCurrent: number,
+  limitFlags: number,
+  iLimCounts: number,
+): number | undefined {
+  if (mode !== "Velocity" && mode !== "Position") return undefined;
+  if (goalCurrent !== 0) return Math.abs(goalCurrent);
+  return (limitFlags & LIMIT_GOAL) !== 0 ? iLimCounts : undefined;
+}
+
+export function goalCapLine(counts: number, ctx: UnitsContext): string {
+  const n = ctx.raw
+    ? withUnit(String(counts), "counts")
+    : withUnit(goalUnits("Current", ctx).toDisplay(counts).toFixed(0), "mA");
+  return `Current capped at ${n} by the current goal`;
 }
 
 export function dutyPercent(q15: number): number {

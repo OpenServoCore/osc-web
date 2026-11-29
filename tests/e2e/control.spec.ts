@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoSim } from "./helpers";
+import { gotoSim, openTable, tableRow } from "./helpers";
 
 async function openLive(page: Page, opts: { debug?: boolean } = {}): Promise<void> {
   await gotoSim(page, [1, 2], opts);
@@ -143,6 +143,42 @@ test("on a centered angle map a goal of 0 deg goes to the center and the goals r
   await expect(page.getByLabel("Goal value")).toHaveText("-50.0°");
   await setGoal(page, "-500");
   await expect(page.getByLabel("Goal value")).toHaveText("-101.0°");
+  await expect(page.getByText(/servo answered/)).toHaveCount(0);
+});
+
+test("leaving Current zeroes the current goal, so Position runs uncapped", async ({ page }) => {
+  await openLive(page);
+  await expect(page.getByLabel("Goal readout")).toHaveText(/\d°$/);
+  await pickMode(page, "Current");
+  await setGoal(page, "50");
+  await expect(page.getByLabel("Goal readout")).toHaveText("50 mA");
+  await pickMode(page, "Position");
+  await expect(page.getByLabel("Current cap")).toHaveCount(0);
+  // Current's goal control reads goal_current back as the servo holds it.
+  await pickMode(page, "Current");
+  await expect(page.getByLabel("Goal readout")).toHaveText("0 mA");
+});
+
+test("a current goal left under Position shows the cap in either unit, and Clear lifts it", async ({
+  page,
+}) => {
+  // Another host's write: the table leaves the mode alone.
+  await openTable(page);
+  await page.getByRole("tab", { name: "Command" }).click();
+  await tableRow(page, "goal_current").getByRole("button", { expanded: false }).click();
+  const editor = page.getByRole("dialog");
+  await editor.getByRole("textbox").fill("-84");
+  await editor.getByRole("button", { name: "Apply" }).click();
+  await expect(editor).toHaveCount(0);
+  await page.getByRole("link", { name: "Live" }).click();
+  await expect(page.getByRole("region", { name: /^Motion/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Goal readout")).toHaveText(/\d°$/);
+  const cap = page.getByLabel("Current cap");
+  await expect(cap).toHaveText(/^Current capped at \d+ mA by the current goal$/);
+  await page.getByRole("tablist", { name: "Units" }).getByRole("tab", { name: "Raw" }).click();
+  await expect(cap).toHaveText("Current capped at 84 counts by the current goal");
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(cap).toHaveCount(0);
   await expect(page.getByText(/servo answered/)).toHaveCount(0);
 });
 

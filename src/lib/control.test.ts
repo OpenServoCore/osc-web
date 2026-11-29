@@ -3,10 +3,13 @@ import { expect, test } from "vitest";
 import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
 import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
+  CAP_REGISTERS,
   clampGoal,
   CONTROL_REGISTERS,
   displayEnds,
   goalAtStop,
+  goalCapCounts,
+  goalCapLine,
   decodeControl,
   dutyPercent,
   goalOf,
@@ -19,6 +22,7 @@ import {
   MODES,
   modeLabel,
   modeName,
+  modeWrites,
   positionRange,
   softLimitsAfter,
   softLimitsWrite,
@@ -27,7 +31,7 @@ import {
   type Limits,
 } from "./control";
 import { decodeSpan, planSpans } from "./bus/spans";
-import type { Sample } from "./telemetry";
+import { SAMPLE_REGISTERS, type Sample } from "./telemetry";
 import { ADC_MAX_COUNT, ampsPerCount, senseFromTable, type Calibration } from "./units";
 
 const fields = descriptor.fields as Field[];
@@ -296,4 +300,51 @@ test("isWindow accepts the listed windows only", () => {
   expect(isWindow(4)).toBe(true);
   expect(isWindow(30)).toBe(true);
   expect(isWindow(5)).toBe(false);
+});
+
+test("the cap registers ride the sample span", () => {
+  expect(planSpans(fields, [...SAMPLE_REGISTERS, ...CAP_REGISTERS])).toEqual(
+    planSpans(fields, SAMPLE_REGISTERS),
+  );
+});
+
+test("leaving Current zeroes goal_current before the mode write; no other change does", () => {
+  const position = 3;
+  expect(modeWrites("Current", "Position", position)).toEqual([
+    ["goal_current", { kind: "int", value: 0 }],
+    ["mode", { kind: "enum", value: position }],
+  ]);
+  expect(modeWrites("Current", "Velocity", 2)[0]?.[0]).toBe("goal_current");
+  expect(modeWrites("Current", "OpenLoop", 0)[0]?.[0]).toBe("goal_current");
+  expect(modeWrites("Current", undefined, 9)[0]?.[0]).toBe("goal_current");
+  for (const [from, to] of [
+    ["Position", "Velocity"],
+    ["Velocity", "Position"],
+    ["OpenLoop", "Position"],
+    ["Position", "Current"],
+    [undefined, "Position"],
+  ] as const) {
+    expect(modeWrites(from, to, 1)).toEqual([["mode", { kind: "enum", value: 1 }]]);
+  }
+});
+
+test("the current goal caps Velocity and Position only, by its magnitude", () => {
+  const GOAL = 1 << 7;
+  expect(goalCapCounts("Position", -84, GOAL, 84)).toBe(84);
+  expect(goalCapCounts("Velocity", 120, 0, 901)).toBe(120);
+  expect(goalCapCounts("Position", 0, 0, 901)).toBeUndefined();
+  // Cleared, the flag not yet dropped: the ceiling in effect stands in.
+  expect(goalCapCounts("Position", 0, GOAL, 84)).toBe(84);
+  expect(goalCapCounts("Position", 0, 1 << 0, 901)).toBeUndefined();
+  expect(goalCapCounts("Current", -84, GOAL, 84)).toBeUndefined();
+  expect(goalCapCounts("OpenLoop", -84, 0, 1200)).toBeUndefined();
+  expect(goalCapCounts(undefined, -84, GOAL, 84)).toBeUndefined();
+});
+
+test("the cap line reads milliamps, counts in raw mode", () => {
+  const ma = (84 * ampsPerCount(sense) * 1000).toFixed(0);
+  expect(goalCapLine(84, ctx)).toBe(`Current capped at ${ma} mA by the current goal`);
+  expect(goalCapLine(84, { ...ctx, raw: true })).toBe(
+    "Current capped at 84 counts by the current goal",
+  );
 });

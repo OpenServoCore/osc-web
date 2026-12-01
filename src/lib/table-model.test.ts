@@ -23,7 +23,7 @@ interface RawDescriptor {
 
 const raw = JSON.parse(
   readFileSync(
-    new URL("../../../open-servo-core/descriptors/osc-servo/0.2.json", import.meta.url),
+    new URL("../../../osc-servo-abi/descriptors/osc-servo/0.2.json", import.meta.url),
     "utf8",
   ),
 ) as RawDescriptor;

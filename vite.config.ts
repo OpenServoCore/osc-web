@@ -6,12 +6,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
-/** Dev serves the sibling monorepo's descriptors so nothing reaches for GitHub. */
+/** Dev serves the descriptors of a sibling osc-servo-abi checkout so nothing reaches for GitHub. */
 function localDescriptors(): Plugin {
   return {
     name: "local-descriptors",
     configureServer(server) {
-      const root = path.resolve(server.config.root, "../open-servo-core/descriptors");
+      const root = path.resolve(server.config.root, "../osc-servo-abi/descriptors");
       server.middlewares.use("/descriptors", (req, res, next) => {
         const file = path.join(root, new URL(req.url ?? "/", "http://localhost").pathname);
         if (!file.startsWith(root + path.sep) || !file.endsWith(".json")) {

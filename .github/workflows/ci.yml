@@ -20,6 +20,10 @@ jobs:
         with:
           repository: OpenServoCore/open-servo-core
           path: open-servo-core
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenServoCore/osc-servo-abi
+          path: osc-servo-abi
       - name: Install Rust (nightly + wasm32)
         uses: dtolnay/rust-toolchain@nightly
         with:

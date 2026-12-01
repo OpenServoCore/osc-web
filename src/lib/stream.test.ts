@@ -1,7 +1,7 @@
 import { Descriptor, initSync, telColumns, type TelChunk } from "@openservocore/client";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import descriptorJson from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
+import descriptorJson from "../../../osc-servo-abi/descriptors/osc-servo/0.2.json";
 import { stallSenseRegisters } from "../../tests/fixtures/stall-sense";
 import {
   coverFields,

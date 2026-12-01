@@ -4,6 +4,8 @@ The web GUI for [OpenServoCore](https://github.com/OpenServoCore/open-servo-core
 
 WebUSB only exists in Chromium-based browsers, so this runs in Chrome (and Edge, Brave, Arc); Firefox and Safari cannot open the adapter. To run it you need Node 26, the Rust nightly toolchain with the `wasm32-unknown-unknown` target, and `wasm-pack`. Clone the monorepo next to this repo as `../open-servo-core`, then `npm run wasm` to build the bindings, `npm ci`, and `npm run dev`. The bindings are a local-path dependency (`file:../open-servo-core/client/web`) until the package is published, which is why the sibling checkout is required and why `npm run wasm` has to run before `npm ci`.
 
+The app reads a servo's control table through a descriptor. A descriptor is one JSON file per table layout, kept in [osc-servo-abi](https://github.com/OpenServoCore/osc-servo-abi) under `descriptors/osc-servo/<major>.<minor>.json`. A build fetches them from that repo's `main` branch on GitHub. The dev server and the unit tests read them from a checkout of osc-servo-abi next to this repo as `../osc-servo-abi`. `VITE_DESCRIPTOR_BASE` replaces the base URL the app fetches them from, in a build and in the dev server.
+
 ## Without hardware
 
 Open the dev server with `?sim=1,2,3` (any comma-separated list of servo ids; bare `?sim` gives ids 1 and 2) to drive a simulated fleet instead of an adapter. The servos run inside the wasm module, so every page works the same way it does on the bus. Every simulated servo boots calibrated, identified and saved; `&virgin=2` boots the named ids factory-fresh instead, the way a servo comes off the line.

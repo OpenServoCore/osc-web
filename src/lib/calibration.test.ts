@@ -1,6 +1,6 @@
 import type { Field } from "@openservocore/client";
 import { expect, test } from "vitest";
-import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
+import descriptor from "../../../osc-servo-abi/descriptors/osc-servo/0.2.json";
 import { CALIBRATION_REGISTERS, editReason, withEdit } from "./calibration";
 import { editText, fieldKind, formatValue, parseInput, toRaw, type NumberKind } from "./edit";
 import { calibrationFromTable, calibrationStatus, type Calibration } from "./units";

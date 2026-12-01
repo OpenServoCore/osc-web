@@ -7,7 +7,7 @@ const BASE =
   import.meta.env.VITE_DESCRIPTOR_BASE ??
   (import.meta.env.DEV
     ? "/descriptors"
-    : "https://raw.githubusercontent.com/OpenServoCore/open-servo-core/main/descriptors");
+    : "https://raw.githubusercontent.com/OpenServoCore/osc-servo-abi/main/descriptors");
 
 export function modelName(model: number): string | undefined {
   return MODEL_NAMES.get(model);

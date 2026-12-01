@@ -1,6 +1,6 @@
 import type { Field } from "@openservocore/client";
 import { expect, test } from "vitest";
-import descriptor from "../../../open-servo-core/descriptors/osc-servo/0.2.json";
+import descriptor from "../../../osc-servo-abi/descriptors/osc-servo/0.2.json";
 import { decodeSpan, planSpans } from "./bus/spans";
 import {
   BIAS_REGISTERS,

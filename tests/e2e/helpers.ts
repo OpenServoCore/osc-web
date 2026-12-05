@@ -4,10 +4,7 @@ import { readFileSync } from "node:fs";
 /** The table nb09 built for the bench MG90, as osc-ident writes it. */
 export const MG90A = JSON.parse(
   readFileSync(
-    new URL(
-      "../../../open-servo-core/client/testdata/lut/pos-lut-mg90-a-grid.json",
-      import.meta.url,
-    ),
+    new URL("../../../osc-client/testdata/lut/pos-lut-mg90-a-grid.json", import.meta.url),
     "utf8",
   ),
 ) as { points: number[] };
@@ -16,10 +13,7 @@ export const MG90A = JSON.parse(
 export const CORE_VERSION = coreVersion();
 
 function coreVersion(): string {
-  const toml = readFileSync(
-    new URL("../../../open-servo-core/firmware/lib/core/Cargo.toml", import.meta.url),
-    "utf8",
-  );
+  const toml = readFileSync(new URL("../../../osc-servo-core/Cargo.toml", import.meta.url), "utf8");
   const version = /^version\s*=\s*"(\d+\.\d+\.\d+)"/m.exec(toml)?.[1];
   if (version === undefined) throw new Error("no version in the core Cargo.toml");
   return version;

@@ -75,7 +75,7 @@ function arcOf(docs: RunDocs): Arc {
 }
 
 const RUN = new URL(
-  "../../../open-servo-core/measure/testdata/run/00000000ffffffff76e5bc220ef6abcd/20261127T130203Z/",
+  "../../../osc-ident/measure/testdata/run/00000000ffffffff76e5bc220ef6abcd/20261127T130203Z/",
   import.meta.url,
 );
 

@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const PROFILE = readFileSync(
-  new URL("../../../open-servo-core/measure/testdata/mg90-d/profile.json", import.meta.url),
+  new URL("../../../osc-ident/measure/testdata/mg90-d/profile.json", import.meta.url),
   "utf8",
 );
 

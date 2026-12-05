@@ -36,7 +36,7 @@ export default defineConfig({
   resolve: { alias: { "@": "/src" } },
   server: {
     // The file: dependencies live outside this repo, so dev must be allowed to serve their wasm.
-    fs: { allow: [".", "../open-servo-core/client/web", "../open-servo-core/client/web-ident"] },
+    fs: { allow: [".", "../osc-client/web", "../osc-ident/web-ident"] },
     // A rebuild of the shared wasm package mid-run hot-swaps the session out from under a spec.
     watch: process.env.PW_E2E === "1" ? null : undefined,
   },

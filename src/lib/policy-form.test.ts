@@ -25,14 +25,14 @@ import {
 
 initSync({
   module: readFileSync(
-    new URL("../../../open-servo-core/client/web/pkg/osc_client_web_bg.wasm", import.meta.url),
+    new URL("../../../osc-client/web/pkg/osc_client_web_bg.wasm", import.meta.url),
   ),
 });
 
 const testdata = (name: string): unknown =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../open-servo-core/measure/testdata/mg90-d/${name}`, import.meta.url),
+      new URL(`../../../osc-ident/measure/testdata/mg90-d/${name}`, import.meta.url),
       "utf8",
     ),
   );

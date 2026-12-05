@@ -22,7 +22,7 @@ Non-goals
 
 ## 2. Cost model
 
-One exchange is one SUBMIT record out over USB, the frames on the bus, and one or more records back. The client (`../open-servo-core/client/src/client.rs`, `collect`) awaits the TERMINAL record before it resolves, so a JS-side call spans all three.
+One exchange is one SUBMIT record out over USB, the frames on the bus, and one or more records back. The client (osc-client `src/client.rs`, `collect`) awaits the TERMINAL record before it resolves, so a JS-side call spans all three.
 
 Wire time. A frame is `break + ID + LEN + INST + payload + CRC` = 6 characters plus the payload (protocol sec 3.1), 10 bits per character. Turnaround (instruction wire end to status break) is measured at 34 us at 1 M and 44 us at 3 M (protocol sec 7).
 

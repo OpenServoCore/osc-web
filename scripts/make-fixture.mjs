@@ -28,7 +28,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const CORE = resolve(REPO, "../open-servo-core");
 const NOTEBOOKS = join(CORE, "notebooks");
-const TRACK_TOOL = join(CORE, "client/web/tools/track-from-capture.mjs");
+const TRACK_TOOL = resolve(REPO, "../osc-client/web/tools/track-from-capture.mjs");
 const OUT_DIR = join(REPO, "tests/fixtures");
 
 const DEFAULT_ROWS = 2000;

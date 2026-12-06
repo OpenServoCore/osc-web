@@ -40,7 +40,7 @@ initSync({
 const testdata = (name: string): unknown =>
   JSON.parse(
     readFileSync(
-      new URL(`../../../osc-ident/measure/testdata/mg90-d/${name}`, import.meta.url),
+      new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url),
       "utf8",
     ),
   );

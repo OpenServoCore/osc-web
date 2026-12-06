@@ -6,7 +6,7 @@ const UID_1 = "c94b8419d1092aec87de5fd151ce290f";
 
 const PROFILE = JSON.parse(
   readFileSync(
-    new URL("../../../osc-ident/measure/testdata/mg90-d/profile.json", import.meta.url),
+    new URL("../../../osc-ident/testdata/mg90-d/profile.json", import.meta.url),
     "utf8",
   ),
 ) as Record<string, unknown>;
@@ -116,7 +116,7 @@ test("a run on the simulated servo steps through rest, ends at the probe, and it
   await expect(outcome).toContainText(`${at}/`);
   const manifest = await readRunJson(page, at);
   expect(manifest.servo_uid).toBe(UID_1);
-  expect(manifest.tool).toMatch(/^osc-client-web-ident /);
+  expect(manifest.tool).toMatch(/^osc-ident-web /);
   const steps = manifest.steps as Record<string, { state: string }>;
   expect(steps.rest?.state).toBe("accepted");
   expect(steps.probe?.state).toBe("aborted");
@@ -146,7 +146,7 @@ async function holdIdent(page: Page): Promise<() => void> {
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/osc_client_web_ident_bg.wasm*", async (route) => {
+  await page.route("**/osc_ident_web_bg.wasm*", async (route) => {
     await released;
     await route.continue();
   });
@@ -460,7 +460,7 @@ test("a page reloaded mid-run leaves its folder in the browser, the step it was 
   expect((manifest.segments as { from: string }[]).map((s) => s.from)).toEqual(["rest", "probe"]);
 });
 
-const TESTDATA = new URL("../../../osc-ident/measure/testdata/", import.meta.url);
+const TESTDATA = new URL("../../../osc-ident/testdata/", import.meta.url);
 const RECORDED = "run/00000000ffffffff76e5bc220ef6abcd/20261127T130203Z/run.json";
 const text = (rel: string): string => readFileSync(new URL(rel, TESTDATA), "utf8");
 const SHOTS = process.env.SHOTS_DIR;

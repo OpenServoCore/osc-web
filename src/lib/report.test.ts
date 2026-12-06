@@ -19,7 +19,7 @@ import { centerSaid, heatSaid } from "./report-cards";
 import type { RunStep } from "./run-folder";
 
 const RUN = new URL(
-  "../../../osc-ident/measure/testdata/run/00000000ffffffff76e5bc220ef6abcd/20261127T130203Z/",
+  "../../../osc-ident/testdata/run/00000000ffffffff76e5bc220ef6abcd/20261127T130203Z/",
   import.meta.url,
 );
 
@@ -160,7 +160,7 @@ describe("the heat line", () => {
   const record = (name: string): unknown =>
     JSON.parse(
       readFileSync(
-        new URL(`../../../osc-ident/measure/testdata/mg90-d/${name}`, import.meta.url),
+        new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url),
         "utf8",
       ),
     );

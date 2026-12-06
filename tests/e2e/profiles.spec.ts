@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const testdata = (name: string): Buffer =>
-  readFileSync(new URL(`../../../osc-ident/measure/testdata/mg90-d/${name}`, import.meta.url));
+  readFileSync(new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url));
 
 const NAMEPLATE = testdata("nameplate.json");
 const THERMAL = testdata("thermal.json");

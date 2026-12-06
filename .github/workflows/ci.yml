@@ -22,6 +22,10 @@ jobs:
           path: osc-client
       - uses: actions/checkout@v4
         with:
+          repository: OpenServoCore/osc-client-web
+          path: osc-client-web
+      - uses: actions/checkout@v4
+        with:
           repository: OpenServoCore/osc-ident
           path: osc-ident
       - uses: actions/checkout@v4
@@ -43,7 +47,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            osc-client
+            osc-client-web
             osc-ident-web
       - name: Install wasm-pack
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh

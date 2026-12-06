@@ -19,10 +19,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "wasm": "cd ../osc-client/web && wasm-pack build --target web --out-dir pkg && cd ../../osc-ident-web && wasm-pack build --target web --out-dir pkg"
+    "wasm": "cd ../osc-client-web && wasm-pack build --target web --out-dir pkg && cd ../osc-ident-web && wasm-pack build --target web --out-dir pkg"
   },
   "dependencies": {
-    "@openservocore/client": "file:../osc-client/web",
+    "@openservocore/client": "file:../osc-client-web",
     "@openservocore/client-ident": "file:../osc-ident-web",
     "@tanstack/react-router": "1.170.45",
     "@tanstack/react-start": "1.169.3",

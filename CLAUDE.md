@@ -22,4 +22,4 @@
 
 ## Dependencies
 
-- `@openservocore/client` is the wasm build of osc-client's `web`, consumed as a local path dependency (`file:../osc-client/web`). `@openservocore/client-ident` is osc-ident-web the same way (`file:../osc-ident-web`), loaded only on the identification run screen. `npm run wasm` builds both; osc-client and osc-ident-web must be checked out as sibling directories, and osc-ident too for the test data.
+- `@openservocore/client` is the wasm build of osc-client-web, consumed as a local path dependency (`file:../osc-client-web`). `@openservocore/client-ident` is osc-ident-web the same way (`file:../osc-ident-web`), loaded only on the identification run screen. `npm run wasm` builds both; osc-client-web and osc-ident-web must be checked out as sibling directories, and osc-client and osc-ident too for the test data.

@@ -24,7 +24,7 @@ import { calibrationFromTable, senseFromTable } from "./units";
 
 initSync({
   module: readFileSync(
-    new URL("../../../osc-client/web/pkg/osc_client_web_bg.wasm", import.meta.url),
+    new URL("../../../osc-client-web/pkg/osc_client_web_bg.wasm", import.meta.url),
   ),
 });
 

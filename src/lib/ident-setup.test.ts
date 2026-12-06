@@ -15,7 +15,7 @@ import { NO_HEAT_MODEL, NOT_METAL } from "./profile-form";
 
 initSync({
   module: readFileSync(
-    new URL("../../../osc-client/web/pkg/osc_client_web_bg.wasm", import.meta.url),
+    new URL("../../../osc-client-web/pkg/osc_client_web_bg.wasm", import.meta.url),
   ),
 });
 

@@ -25,7 +25,7 @@ import {
 
 initSync({
   module: readFileSync(
-    new URL("../../../osc-client/web/pkg/osc_client_web_bg.wasm", import.meta.url),
+    new URL("../../../osc-client-web/pkg/osc_client_web_bg.wasm", import.meta.url),
   ),
 });
 

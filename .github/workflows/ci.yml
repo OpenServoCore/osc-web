@@ -18,8 +18,24 @@ jobs:
           path: osc-web
       - uses: actions/checkout@v4
         with:
-          repository: OpenServoCore/open-servo-core
-          path: open-servo-core
+          repository: OpenServoCore/osc-client
+          path: osc-client
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenServoCore/osc-client-web
+          path: osc-client-web
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenServoCore/osc-ident
+          path: osc-ident
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenServoCore/osc-ident-web
+          path: osc-ident-web
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenServoCore/osc-servo-core
+          path: osc-servo-core
       - uses: actions/checkout@v4
         with:
           repository: OpenServoCore/osc-servo-abi
@@ -30,7 +46,9 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: open-servo-core/client
+          workspaces: |
+            osc-client-web
+            osc-ident-web
       - name: Install wasm-pack
         run: curl https://rustwasm.github.io/wasm-pack/installer/init.sh -sSf | sh
       - uses: actions/setup-node@v4

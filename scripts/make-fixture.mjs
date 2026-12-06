@@ -5,7 +5,7 @@
 //   node scripts/make-fixture.mjs <capture-dir> [--name <stem>] [--file <name.csv.gz>]
 //                                 [--from <row>] [--rows <n>] [--digits <n>]
 //
-// The raw track comes from the monorepo's own track-from-capture.mjs (same
+// The raw track comes from osc-client-web's own track-from-capture.mjs (same
 // window semantics: rows count from the file's first row, default start is the
 // first window_valid row). The `converted` block is the oracle: the notebooks'
 // own oscnb/boards.py Board, executed by python3, converting the same rows. So
@@ -28,7 +28,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const CORE = resolve(REPO, "../open-servo-core");
 const NOTEBOOKS = join(CORE, "notebooks");
-const TRACK_TOOL = join(CORE, "client/web/tools/track-from-capture.mjs");
+const TRACK_TOOL = resolve(REPO, "../osc-client-web/tools/track-from-capture.mjs");
 const OUT_DIR = join(REPO, "tests/fixtures");
 
 const DEFAULT_ROWS = 2000;

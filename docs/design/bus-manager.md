@@ -22,7 +22,7 @@ Non-goals
 
 ## 2. Cost model
 
-One exchange is one SUBMIT record out over USB, the frames on the bus, and one or more records back. The client (`../open-servo-core/client/src/client.rs`, `collect`) awaits the TERMINAL record before it resolves, so a JS-side call spans all three.
+One exchange is one SUBMIT record out over USB, the frames on the bus, and one or more records back. The client (osc-client `src/client.rs`, `collect`) awaits the TERMINAL record before it resolves, so a JS-side call spans all three.
 
 Wire time. A frame is `break + ID + LEN + INST + payload + CRC` = 6 characters plus the payload (protocol sec 3.1), 10 bits per character. Turnaround (instruction wire end to status break) is measured at 34 us at 1 M and 44 us at 3 M (protocol sec 7).
 
@@ -311,7 +311,7 @@ Hardware procedure, with the `?debug` panel, one servo, the adapter at 3 M:
 
 ## 7. Open questions
 
-1. `gread` in the web bindings (`client/web/src/client.rs`, wrapping `Client::gread`). Recommendation: add it in the monorepo before PR 1 lands; the manager feature-detects it, so nothing blocks on it.
+1. `gread` in the web bindings (osc-client-web `src/client.rs`, wrapping `Client::gread`). Recommendation: add it to osc-client-web before PR 1 lands; the manager feature-detects it, so nothing blocks on it.
 2. Guard and transfer counters. `set_guard` is not exposed, nor is a per-pipe count of `transferIn` calls. Recommendation: expose `setGuard(ms)` and `transfersIn()` on `OscClient`; set the guard to 250 ms for the GUI (every engine window is under 10 ms at any baud, so 250 ms only ever catches a dead adapter) and use the counter to pin k in sec 2.
 3. Where the effective rate shows. The Live header prints a fixed "10 Hz". Recommendation: leave the header alone; the effective period lives in the `?debug` panel only.
 4. Fleet card poll on every page. Keeping the slow subscriptions for every servo alive on every page costs two exchanges per second per servo, one per second per span once grouped. Recommendation: keep it; the sidebar badges depend on it and grouping makes it flat in the fleet size.

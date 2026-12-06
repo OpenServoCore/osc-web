@@ -26,7 +26,7 @@ function named(f: Feed, name: string): FeedStep {
 
 const PROBE_WHY = "aborted: the probe's first shunt burst read no current";
 
-// The simulated servo's run as osc-client-web-ident tells it: the files read, the bus found,
+// The simulated servo's run as osc-ident-web tells it: the files read, the bus found,
 // rest accepted, the probe aborted, and the entries after the chain recorded not run.
 const SIM_RUN: Progress[] = [
   { event: "lines", lines: ["heat model: from profiles/mg90-d.json"] },

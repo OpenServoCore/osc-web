@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 const UID = "00000000ffffffff76e5bc220ef6abcd";
 const UTC = "20261127T130203Z";
 const FIXTURE = fileURLToPath(
-  new URL(`../../../open-servo-core/measure/testdata/run/${UID}/${UTC}`, import.meta.url),
+  new URL(`../../../osc-ident/testdata/run/${UID}/${UTC}`, import.meta.url),
 );
 
 async function openArc(page: Page) {

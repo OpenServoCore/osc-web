@@ -159,10 +159,7 @@ describe("the heat line", () => {
   });
   const record = (name: string): unknown =>
     JSON.parse(
-      readFileSync(
-        new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url),
-        "utf8",
-      ),
+      readFileSync(new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url), "utf8"),
     );
 
   it("reads the profile's four lines where the resolve wrote them", () => {

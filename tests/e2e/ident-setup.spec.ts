@@ -6,10 +6,7 @@ const UID_1 = "c94b8419d1092aec87de5fd151ce290f";
 
 const testdata = (name: string): Record<string, unknown> =>
   JSON.parse(
-    readFileSync(
-      new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url),
-      "utf8",
-    ),
+    readFileSync(new URL(`../../../osc-ident/testdata/mg90-d/${name}`, import.meta.url), "utf8"),
   ) as Record<string, unknown>;
 
 const PROFILE = testdata("profile.json");

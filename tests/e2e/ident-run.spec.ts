@@ -5,10 +5,7 @@ import { gotoSim, setSpeed } from "./helpers";
 const UID_1 = "c94b8419d1092aec87de5fd151ce290f";
 
 const PROFILE = JSON.parse(
-  readFileSync(
-    new URL("../../../osc-ident/testdata/mg90-d/profile.json", import.meta.url),
-    "utf8",
-  ),
+  readFileSync(new URL("../../../osc-ident/testdata/mg90-d/profile.json", import.meta.url), "utf8"),
 ) as Record<string, unknown>;
 
 /**

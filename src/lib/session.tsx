@@ -1,10 +1,10 @@
 import {
   defaultResponseDeadlineUs,
   unpackVersion,
+  type AdapterInfo,
   type BaudRate,
   type Descriptor,
   type Found,
-  type LinkInfo,
   type OscClient,
   type Ping,
   type Rails,
@@ -54,8 +54,8 @@ export interface Session {
   error: string | undefined;
   baud: BaudRate | undefined;
   rails: Rails | undefined;
-  /** The open adapter's link info; undefined means no client. */
-  linkInfo: LinkInfo | undefined;
+  /** The open adapter's INFO; undefined means no client. */
+  adapterInfo: AdapterInfo | undefined;
   simulated: boolean;
   servos: Servo[];
   selected: number | undefined;
@@ -90,7 +90,7 @@ interface Model {
 interface Snap {
   state: SessionState;
   client: OscClient | undefined;
-  linkInfo: LinkInfo | undefined;
+  adapterInfo: AdapterInfo | undefined;
   simulated: boolean;
   models: ReadonlyMap<string, Model>;
   layoutErrors: ReadonlyMap<string, string>;
@@ -100,7 +100,7 @@ interface Snap {
 const initial: Snap = {
   state: idle,
   client: undefined,
-  linkInfo: undefined,
+  adapterInfo: undefined,
   simulated: false,
   models: new Map(),
   layoutErrors: new Map(),
@@ -283,7 +283,7 @@ class Controller {
       this.dispatch({ type: "fail", error: message(e) });
       return;
     }
-    this.set({ client, linkInfo: client.linkInfo(), simulated: simRequested() });
+    this.set({ client, adapterInfo: client.adapterInfo(), simulated: simRequested() });
     this.bus.attach(client, this.layoutById, this.lost);
     await this.scan(client);
   }
@@ -325,7 +325,7 @@ class Controller {
       return;
     }
     if (this.snap.client !== client) return;
-    this.set({ client: undefined, linkInfo: undefined, simulated: false });
+    this.set({ client: undefined, adapterInfo: undefined, simulated: false });
     this.clearCards();
     this.dispatch(
       isDisconnect(failure)
@@ -453,7 +453,7 @@ class Controller {
   private readonly lost = (error: string): void => {
     const { client } = this.snap;
     if (client === undefined) return;
-    this.set({ client: undefined, linkInfo: undefined, simulated: false });
+    this.set({ client: undefined, adapterInfo: undefined, simulated: false });
     this.clearCards();
     // Safe from inside the manager's own dispatch: the call in flight has
     // already rejected and nothing new is picked while the client is unset.
@@ -490,7 +490,7 @@ class Controller {
   async disconnect(): Promise<void> {
     const { client } = this.snap;
     if (client === undefined) return;
-    this.set({ client: undefined, linkInfo: undefined, simulated: false });
+    this.set({ client: undefined, adapterInfo: undefined, simulated: false });
     this.clearCards();
     this.dispatch({ type: "disconnect" });
     // Detaching from inside an exclusive turn: the exchange in flight has
@@ -568,7 +568,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     error: snap.state.error,
     baud: snap.state.baud,
     rails: snap.state.rails,
-    linkInfo: snap.linkInfo,
+    adapterInfo: snap.adapterInfo,
     simulated: snap.simulated,
     servos: snap.state.servos.map((s) => withHealth(s, snap.values.get(s.uid))),
     selected: snap.state.selected,

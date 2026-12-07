@@ -239,7 +239,7 @@ Errors: a rejected write or command rejects its promise with the client's error;
 
 The telemetry ring moves out of the Live page into the store (`useRing`); `SampleRing` is deleted. The chart converts rows in a `useMemo` keyed on the ring array and calls `uPlot.setData` once per render, so chart work is bounded to one pass per frame regardless of bus rate.
 
-The session keeps owning connection state and the roster and becomes the manager's host: `connect` creates the client, calls `attach`, runs `exclusive(scan)`, then `roster(ids)`. It no longer exposes `client` or `run`; it exposes `linkInfo` (a value) and `bus` (the manager) through context. The 1 Hz card poll becomes, per servo in the roster, a slow subscription over `LIVE_REGISTERS` plus the health fields and a `readOnce` over `CONSTANT_REGISTERS` (re-run when a calibration write dirties them); `values` is derived from those snapshots, so the sidebar badges and dashboard cards keep working on every page.
+The session keeps owning connection state and the roster and becomes the manager's host: `connect` creates the client, calls `attach`, runs `exclusive(scan)`, then `roster(ids)`. It no longer exposes `client` or `run`; it exposes `adapterInfo` (a value) and `bus` (the manager) through context. The 1 Hz card poll becomes, per servo in the roster, a slow subscription over `LIVE_REGISTERS` plus the health fields and a `readOnce` over `CONSTANT_REGISTERS` (re-run when a calibration write dirties them); `values` is derived from those snapshots, so the sidebar badges and dashboard cards keep working on every page.
 
 ## 4. Failure and edge behaviour
 

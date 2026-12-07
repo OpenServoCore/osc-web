@@ -70,6 +70,14 @@ jobs:
         run: npm test
       - name: build
         run: npm run build
+      - name: prepare pages site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # Pages serves 404.html for any unknown path; the SPA router takes it from there.
+        run: cp dist/client/index.html dist/client/404.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: osc-web/dist/client
       - name: install chromium
         run: npx playwright install --with-deps chromium
       - name: test:e2e
@@ -80,3 +88,21 @@ jobs:
           name: playwright-report
           path: osc-web/playwright-report
           retention-days: 7
+
+  deploy:
+    name: deploy to app.openservocore.dev
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

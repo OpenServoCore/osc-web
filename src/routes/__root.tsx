@@ -17,6 +17,8 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "OpenServoCore" },
+      // Kept out of search engines until launch, like the book.
+      { name: "robots", content: "noindex, nofollow" },
     ],
     links: [
       { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "32x32" },

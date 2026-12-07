@@ -53,12 +53,12 @@ export function ConnectionPopover({
   children: ReactNode;
 }) {
   const session = useSession();
-  const { status, linkInfo, simulated, baud, rails, missing, error } = session;
+  const { status, adapterInfo, simulated, baud, rails, missing, error } = session;
   const [confirming, setConfirming] = useState(false);
   const [choice, setChoice] = useState<BaudRate>();
   const [railsError, setRailsError] = useState<string>();
   const rate = choice ?? baud ?? "b1000000";
-  const connected = linkInfo !== undefined;
+  const connected = adapterInfo !== undefined;
   const ready = status === "ready";
   const badge = chip(status);
 
